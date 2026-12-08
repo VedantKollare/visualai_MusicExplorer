@@ -41,7 +41,7 @@ Replace `<PID>` with the listed process ID. No server is intended to remain runn
 
 - **Querying / Exploring → Foundation models:** existing CLAP/MERT search by library song or uploaded clip, plus CLAP descriptions. Play/pause the query reference beside its input. Click metadata tiles to play, pause or stop without scrolling; similarity appears beside the canvas. Original/random/similarity order shares the same raster, Hilbert, zigzag and spiral grid functions. Filtering, pagination, comparison, scan paths and CSV/PNG exports remain available.
 - **Querying / Exploring → Handcrafted:** Person 2's placeholder and integration point.
-- **Querying / Exploring → Spectrogram:** Person 3's placeholder; use the spectrogram itself as the thumbnail.
+- **Querying / Exploring → Spectrogram:** Person 3's STFT/Mel/CQT spectrogram tiles with HOG or LBP retrieval, library-song and upload queries and enlarged plots with real axes. Build its caches with `python scripts/fma.py spectro-extract`; Gradio and native versions run with `spectro-gradio` and `spectro-native`. See [Person 3 spectrogram notes](docs/SPECTROGRAM.md).
 - **Embedding Atlas:** Apple's official Streamlit component over the existing CLAP vectors, with cached UMAP and t-SNE layouts. Click dots for square metadata thumbnails and audio controls; pan and zoom the map. [Atlas setup and design](docs/EMBEDDING_ATLAS.md).
 - **Embedding EDA:** placeholder for future embedding analysis.
 

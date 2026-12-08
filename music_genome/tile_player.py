@@ -20,8 +20,8 @@ def component():
     return st.components.v2.component(
         "music_genome.tile_player",
         html='<div class="music-grid"></div><p class="playback-error" role="status"></p>',
-        css=(ASSETS / "player.css").read_text(),
-        js=(ASSETS / "playback.js").read_text() + (ASSETS / "player.js").read_text(),
+        css=(ASSETS / "player.css").read_text(encoding="utf-8"),
+        js=(ASSETS / "playback.js").read_text(encoding="utf-8") + (ASSETS / "player.js").read_text(encoding="utf-8"),
     )
 
 
@@ -31,8 +31,8 @@ def query_component():
     return st.components.v2.component(
         "music_genome.query_preview",
         html='<div class="music-grid"></div><p class="playback-error" role="status"></p>',
-        css=(ASSETS / "player.css").read_text(),
-        js=(ASSETS / "playback.js").read_text() + (ASSETS / "query.js").read_text(),
+        css=(ASSETS / "player.css").read_text(encoding="utf-8"),
+        js=(ASSETS / "playback.js").read_text(encoding="utf-8") + (ASSETS / "query.js").read_text(encoding="utf-8"),
     )
 
 

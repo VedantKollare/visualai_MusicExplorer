@@ -41,7 +41,7 @@ except ValueError as exc:
     st.stop()
 
 try:
-    status = json.loads((DATA / "preparation_report.json").read_text())
+    status = json.loads((DATA / "preparation_report.json").read_text(encoding="utf-8"))
     if status.get("dataset") != explorer.tracks[0].source_dataset:
         status = {}
 except (OSError, ValueError):

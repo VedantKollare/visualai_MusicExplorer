@@ -121,11 +121,17 @@ def test_streamlit_tabs_skip_inactive_views_and_retain_foundation_query(tracks, 
     next(box for box in app.selectbox if box.label == "Choose a library song").select(tracks[0].track_id)
     next(button for button in app.button if button.label == "Find similar").click().run()
     query = dict(app.session_state["view"]["query"])
-    for label, heading in [("Handcrafted", "Handcrafted representations"), ("Spectrogram", "Spectrogram representations")]:
-        app.session_state["representation_tab"] = label
-        app.run()
-        assert not app.exception and heading in [node.value for node in app.subheader]
-        assert not app.selectbox and not calls
+    app.session_state["representation_tab"] = "Handcrafted"
+    app.run()
+    assert not app.exception and "Handcrafted representations" in [node.value for node in app.subheader]
+    assert not app.selectbox and not calls
+    # Person 3's view keeps its own namespaced state and asks for a rebuild when caches are missing.
+    app.session_state["representation_tab"] = "Spectrogram"
+    app.run()
+    assert not app.exception and not calls
+    assert app.session_state["spectro_view"]["model"] == "mel_hog"
+    assert any("extract_spectrograms.py" in node.value for node in app.code)
+    assert dict(app.session_state["view"]["query"]) == query
     app.session_state["main_tab"] = "Embedding Atlas"
     app.run()
     assert not app.exception and calls == [explorer]
