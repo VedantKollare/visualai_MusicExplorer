@@ -42,16 +42,21 @@ TRANSFORM_CONFIG = {
 }
 
 
+def fit_timeline(audio):
+    """Pad or cut a 22,050 Hz mono signal to the fixed 30-second timeline."""
+    audio = np.asarray(audio, dtype=np.float32)[:SAMPLE_RATE * DURATION_S]
+    # Reject near-silent clips before any logarithm can invent structure.
+    if len(audio) == 0 or float(np.sqrt(np.mean(audio ** 2))) < SILENCE_RMS:
+        raise ValueError("Audio excerpt is near-silent.")
+    fixed = np.zeros(SAMPLE_RATE * DURATION_S, dtype=np.float32)
+    fixed[:len(audio)] = audio
+    return fixed, len(audio) / SAMPLE_RATE
+
+
 def load_waveform(path):
     """Decode, downmix and resample, then pad to the fixed 30-second timeline."""
     audio, _ = load_audio(path, SAMPLE_RATE, duration_s=DURATION_S)
-    valid_s = len(audio) / SAMPLE_RATE
-    # Reject near-silent clips before any logarithm can invent structure.
-    if float(np.sqrt(np.mean(audio ** 2))) < SILENCE_RMS:
-        raise ValueError("Audio excerpt is near-silent.")
-    fixed = np.zeros(SAMPLE_RATE * DURATION_S, dtype=np.float32)
-    fixed[:len(audio)] = audio[:len(fixed)]
-    return fixed, valid_s
+    return fit_timeline(audio)
 
 
 def to_unit(db):
@@ -85,6 +90,12 @@ def feature_image(unit):
     from skimage.transform import resize
     small = resize(unit, IMAGE_SHAPE, order=1, anti_aliasing=True, preserve_range=True)
     return np.round(np.clip(small, 0, 1) * 255).astype(np.uint8)
+
+
+def images_from_waveform(audio, names=TRANSFORMS):
+    """Feature images from an already decoded 22,050 Hz signal (used by robustness tests)."""
+    fixed, valid_s = fit_timeline(audio)
+    return {name: feature_image(native_transform(fixed, name)) for name in names}, valid_s
 
 
 def feature_images(path, names=TRANSFORMS):
