@@ -1,8 +1,8 @@
 # Person 3 meta-analysis: what the six spectrogram spaces retrieve
 
-This analysis covers the full FMA Small corpus: **7,987 tracks** (7,988 usable in the manifest; `fma_072059` failed extraction as near-silent, and it is logged in `failures.jsonl`). It compares six spaces: three transforms (STFT, Mel, CQT) × two descriptors (HOG, LBP). Similarity is cosine; every query is ranked against the whole corpus.
+This analysis covers the full FMA Small corpus: **7,987 tracks** (7,988 usable in the manifest; `fma_072059` failed extraction as near-silent, and it is logged in `failures.jsonl`). It compares six spaces: three transforms (STFT, Mel, CQT) × two descriptors (HOG, LBP). Similarity is cosine; every query is ranked against the whole corpus. Sections 1 to 5 use raw cosine ranking unless they say CSLS; section 4b compares the two.
 
-Reproduce with `python scripts/fma.py spectro-analysis --robustness 200 --workers 10`. Raw numbers are in `cache/fma_small/spectrogram/analysis/` (`results.json`, `per_query.npz`, `robustness.json`). It runs in about 5 minutes on 10 CPU cores.
+Reproduce with `python scripts/fma.py spectro-analysis --robustness 200 --workers 10`. Raw numbers are in `cache/fma_small/spectrogram/analysis/` (`results.json`, `per_query.npz`, `robustness.json`). It runs in about 10 minutes on 10 CPU cores, measuring raw cosine and CSLS rankings side by side.
 
 **Relevance** means the retrieved track shares the query's top-level FMA genre. There are 8 genres with about 1,000 tracks each, so a random ranking scores 0.123. Genre is a coarse, imperfect proxy for musical similarity. These results measure **image similarity that happens to agree with genre labels**, not perceived similarity.
 
@@ -57,7 +57,26 @@ Silhouette scores by genre (cosine) are **negative in every space**, from -0.09 
 | STFT + LBP | 2.5 | 109 lists | 7.4% | 6.4% |
 | CQT + LBP | 2.4 | 151 lists | 9.8% | 6.5% |
 
-Hubness is a known effect of high-dimensional spaces. In the 3,780-dimensional HOG spaces, one track appears in up to 404 other tracks' top 10, while a quarter of the corpus is never recommended at all. In the app, HOG queries will keep surfacing the same few "hub" tracks; the 160-dimensional LBP spaces spread recommendations much more evenly. A hubness reduction (for example, centring or a mutual-proximity correction) is a sensible follow-up. It must be applied identically to the corpus and to queries.
+Hubness is a known effect of high-dimensional spaces. In the 3,780-dimensional HOG spaces, one track appears in up to 404 other tracks' top 10, while a quarter of the corpus is never recommended at all. In the app, HOG queries will keep surfacing the same few "hub" tracks; the 160-dimensional LBP spaces spread recommendations much more evenly. Section 4b measures the fix the apps now use.
+
+### 4b. CSLS removes most of the hubness at no cost in genre precision
+
+Three corrections were compared on all six spaces: corpus-mean centring, Gaussian mutual proximity and CSLS (cross-domain similarity local scaling, Conneau et al. 2018). CSLS ranks by `2 * cos(q, x) - r_x`, where `r_x` is track x's mean cosine to its 10 nearest corpus neighbours. A track that is close to everything has a large `r_x` and is pushed down. Centring did not help the HOG hubs (CQT + HOG got worse: skewness 5.3 to 5.8). Mutual proximity was intermediate. CSLS was best on every space, so the apps now use it.
+
+It is declared in each space's `spec.json` (`hubness_correction`, cache schema 2) and the offsets are stored as `csls_offsets.npy`. Library and uploaded queries are ranked the same way. Only the order changes: the scores shown and exported stay raw cosine.
+
+![Hubness before and after CSLS](images/spectro_analysis_hubness.png)
+
+| Space | Skewness | Most frequent neighbour | Never in anyone's top 10 | P@10 change (95% CI) | mAP change |
+| --- | --- | --- | --- | --- | --- |
+| CQT + HOG | 5.3 to 2.0 | 363 to 96 lists | 26.6% to 5.3% | +0.000 (-0.002, +0.003) | -0.000 |
+| Mel + HOG | 5.0 to 2.1 | 404 to 126 lists | 24.8% to 4.2% | **+0.003** (+0.000, +0.006) | -0.001 |
+| STFT + HOG | 4.0 to 1.7 | 222 to 68 lists | 20.8% to 3.3% | **+0.005** (+0.002, +0.008) | -0.000 |
+| Mel + LBP | 2.8 to 1.0 | 139 to 44 lists | 9.0% to 1.2% | -0.001 (-0.003, +0.001) | +0.000 |
+| STFT + LBP | 2.5 to 1.0 | 109 to 51 lists | 7.4% to 0.7% | -0.000 (-0.002, +0.002) | -0.001 |
+| CQT + LBP | 2.4 to 0.9 | 151 to 42 lists | 9.8% to 1.1% | **+0.002** (+0.000, +0.004) | -0.000 |
+
+P@10 is artist-filtered; bold changes have a paired bootstrap interval that excludes zero. All changes are below 0.006 in either direction, so genre precision is effectively unchanged while far more of the corpus becomes reachable. CSLS does change *which* tracks are recommended: only 44% to 61% of each query's top 10 (Jaccard@10 against raw cosine) stays the same.
 
 **Score scales differ by space.** The median cosine between different tracks is 0.86 to 0.88 for HOG and 0.95 to 0.97 for LBP (CQT + LBP's 5th percentile is already 0.90). Raw cosines cannot be compared across spaces, as the app already warns.
 
@@ -74,12 +93,14 @@ This tests near-duplicate recognition (finding *the same recording*), not genre.
 - **The low-pass result follows from the frequency axes.** CQT's 84 bins stop near 4.2 kHz, so cutting above 2 kHz blanks only its top dozen rows. On linear STFT the same cut blanks over 80% of the image, and STFT falls to 0.00 to 0.01. Mel sits between them (HOG 0.50).
 - **LBP is fragile.** It collapses under heavier noise (0.01 to 0.58), under the low-pass (0.00 to 0.03), and under tempo x1.1 (0.07 to 0.10). The tempo collapse is asymmetric: tempo x0.9 stays at 0.90 to 0.99. A faster version is about 2.7 s shorter, so it is zero-padded at the end of the fixed 30 s timeline. That changes the last of LBP's four time tiles. This is mainly an artefact of the fixed timeline plus spatial tiling, and it should be reported that way, not as LBP failing on tempo in general.
 - **Pitch shifts mostly survive** in Mel and CQT (at least 0.99, except Mel + LBP at -2 semitones, 0.16). STFT + LBP fails at -2 semitones (0.04). We have not identified why downward shifts hurt LBP more than upward ones.
+- **CSLS costs some robustness in a few cells.** With the same 200 queries ranked by CSLS ([figure](images/spectro_analysis_robustness_csls.png)), most cells move by 0.05 or less, and several rise (tempo x0.9 and x1.1 on HOG, by 0.04 to 0.06). Two fall clearly: Mel + HOG under the 2 kHz low-pass (0.50 to 0.09) and STFT + HOG at -2 semitones (0.72 to 0.57). A heavily altered copy is no longer close to its original, and CSLS then prefers less central tracks. CQT + HOG is unaffected (at least 0.96 everywhere).
 
 ## What this means for the project
 
-1. **For genre-like retrieval in the app, default to Mel + LBP or CQT + LBP.** They have the best top-10 genre precision, and their recommendations are spread more evenly. Use CQT + HOG when robustness to degraded audio matters.
-2. **The transform and descriptor choices genuinely change what "similar" means.** Low neighbour overlap, combined with similar accuracy, is the strongest finding for the "representations define similarity" theme. It also motivates the Compare view.
-3. **Caveats for the report:**
+1. **For genre-like retrieval in the app, default to Mel + LBP or CQT + LBP.** They have the best top-10 genre precision. Use CQT + HOG when robustness to degraded audio matters.
+2. **Keep CSLS on.** With raw cosine a quarter of the corpus was unreachable in the HOG spaces; with CSLS it is 3% to 5%, and genre precision does not drop. The price is a weaker match for heavily low-passed audio in Mel + HOG.
+3. **The transform and descriptor choices genuinely change what "similar" means.** Low neighbour overlap, combined with similar accuracy, is the strongest finding for the "representations define similarity" theme. It also motivates the Compare view.
+4. **Caveats for the report:**
    - Genre is the only label FMA Small provides.
    - Spectrogram images are position-dependent, so the same pattern at a different time scores lower.
    - The LBP tempo result reflects padding to the fixed timeline.

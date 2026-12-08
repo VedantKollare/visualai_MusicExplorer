@@ -26,8 +26,8 @@ Extraction resumes from per-track checkpoints. Use `python extract_spectrograms.
 | Feature image | Resized to 128 x 256 (frequency x time) with anti-aliasing, then quantised to uint8. Row 0 is the lowest frequency; only display code flips it | `spectro/transforms.py` |
 | HOG | 9 orientations, 16 x 16 cells, 2 x 2 blocks, L2-Hys: 3,780 dimensions | `spectro/descriptors.py` |
 | LBP | Uniform, P=8, R=1, 10-bin histogram per tile over a 4 x 4 grid, L1 per tile then L2: 160 dimensions | `spectro/descriptors.py` |
-| Cache | Per space: `features.npy`, `track_ids.json`, `spec.json` (settings, manifest fingerprint, versions). Per transform: `images.npy` for thumbnails | `spectro/store.py` |
-| Retrieval | Shared exact cosine `rank`; the query track is excluded; uploads go through `SpectrogramEncoder`, the identical pipeline | `explorer.py` |
+| Cache | Per space: `features.npy`, `csls_offsets.npy`, `track_ids.json`, `spec.json` (settings including the hubness correction, manifest fingerprint, versions; schema 2). Per transform: `images.npy` for thumbnails | `spectro/store.py` |
+| Retrieval | Shared exact cosine `rank`, ordered by CSLS (k=10): `2 * cos - r_x` demotes hub tracks while the reported score stays raw cosine; the query track is excluded; uploads go through `SpectrogramEncoder`, the identical pipeline | `explorer.py` |
 | Display | Fixed magma colour map for tiles and enlarged plots with real axes. Descriptors never see these images | `spectro/display.py` |
 
 Interpretation: HOG compares oriented edges. Vertical edges are onsets, horizontal edges are sustained harmonics, and diagonals are glides. LBP compares local texture in 16 regions. Both are position-dependent, so two songs with the same pattern at different times score lower. High raw HOG cosines (about 0.9) come from non-negative gradient histograms. Use the score baseline under "About these scores", and never read them as percentages.
@@ -46,7 +46,8 @@ Changing transform or descriptor reruns the active query in the matching cache. 
 
 - `grid.render_grid(..., card=None)`: an optional tile renderer. The default is still `metadata_card`.
 - `Explorer.feature_store`, `Explorer.encoder` and `Explorer.card` route spectrogram IDs to `spectro.store`. CLAP and MERT behave as before.
-- `Explorer.retrieve` ranks against the IDs a cache actually holds (`config["track_ids"]`). A spectrogram cache can exclude failed tracks without misaligning rows.
+- `Explorer.retrieve` ranks against the IDs a cache actually holds (`config["track_ids"]`). A spectrogram cache can exclude failed tracks without misaligning rows. It also passes `config["csls_offsets"]` to `rank` when a cache has them.
+- `similarity.rank(..., offsets=None)` takes optional per-track CSLS offsets, and `similarity.csls_offsets` computes them. Without offsets (CLAP, MERT) ranking is unchanged.
 - `runner.py`: new `spectro-extract`, `spectro-gradio` and `spectro-native` tasks.
 - `tile_player.py` and `app_streamlit.py` now read assets and JSON as UTF-8. On Windows the query reference line showed `Â·` before this change.
 - `tests/test_interfaces.py` now checks the implemented Spectrogram tab instead of the placeholder.
@@ -75,5 +76,4 @@ All 7,988 usable tracks were extracted on 2026-12-08 with `python scripts/fma.py
 ## Not done yet
 
 - Optional visual patch retrieval (spec 5.5) and an optional pretrained CNN space.
-- Hubness reduction for the HOG spaces (see the analysis).
 - A listening test. Nothing here measures perceived similarity.
