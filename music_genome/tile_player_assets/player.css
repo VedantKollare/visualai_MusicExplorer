@@ -1,0 +1,26 @@
+.music-grid { position: relative; width: 100%; line-height: 0; }
+.grid-image { width: 100%; height: auto; display: block; border-radius: 10px; }
+.tile-area { position: absolute; border-radius: 10px; box-sizing: border-box; container-type: inline-size; }
+.tile-area[data-selected="true"] { box-shadow: inset 0 0 0 2px #71e2c0; }
+.tile-select { position: absolute; inset: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+.tile-select:hover { background: #ffffff08; }
+button:focus-visible { outline: 2px solid #71e2c0; outline-offset: -3px; }
+.tile-controls { position: absolute; left: 7%; right: 7%; bottom: 6%; display: flex; gap: 5px; align-items: center; pointer-events: none; }
+.tile-controls button, .query-controls button { pointer-events: auto; cursor: pointer; border: 1px solid #516179; background: #101824; color: #f0f5fa; border-radius: 6px; min-height: 26px; padding: 3px 7px; font: 11px system-ui, sans-serif; }
+.tile-controls .play { color: #71e2c0; min-width: 45px; }
+.tile-controls button:disabled, .query-controls button:disabled { opacity: .4; cursor: default; }
+.tile-time { color: #c0cede; font: 10px system-ui, sans-serif; margin-left: auto; white-space: nowrap; }
+.playback-error { font: 12px system-ui, sans-serif; color: #ffbdad; margin: 0; line-height: 1.4; }
+.query-preview { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid #34465d; border-radius: 10px; padding: 12px 14px; color: #f0f5fa; font: 13px/1.5 system-ui, sans-serif; }
+.query-metadata { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.query-heading { color: #71e2c0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.query-metadata strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.query-metadata > span:last-child { color: #c0cede; font-size: 11px; }
+.query-controls { display: flex; gap: 7px; align-items: center; }
+.query-controls .play { color: #71e2c0; min-width: 85px; }
+@container(max-width: 160px) {
+  .tile-time { display: none; }
+  .tile-controls { gap: 3px; }
+  .tile-controls button { padding: 2px 4px; min-height: 22px; font-size: 10px; }
+  .tile-controls .play { min-width: 32px; }
+}

@@ -1,0 +1,20 @@
+# Grid and interface feature
+
+The main interface is `.venv/bin/python scripts/fma.py serve` at http://127.0.0.1:8502. Its Querying / Exploring tab contains Foundation models, Handcrafted and Spectrogram subtabs. The latter two are collaborator placeholders; CLAP/MERT use the foundation subtab. Separate tabs provide the [CLAP Embedding Atlas](EMBEDDING_ATLAS.md) and an Embedding EDA placeholder. The rubric and brief require native Python and Gradio as separate deliverables, so `app_native.py` and `app_gradio.py` remain available. All three share the dataset, model caches and controller. Choose 8, 16, 32 or 64 square metadata cards per page.
+
+**Ordering** changes the sequence: original, seeded random or query similarity. **Traversal** maps that sequence onto cells: raster or Hilbert. Hilbert is a scan pattern, not a learned global embedding layout. The same rank order fills either traversal. For rectangular grids, the power-of-two Hilbert square is clipped to the rectangle, so every consecutive pair is not necessarily adjacent.
+
+The traversal list also includes Zigzag, Spiral inward and Spiral outward. Compare layouts places a second clickable grid beside the first, using the same page, IDs, scores and selection. The scan-path overlay numbers page-local positions. Browse by tag provides counted source categories (FMA supplies genre only); Previous/Next and Shuffle again retain the query. PNG/CSV downloads are described in [UI_EXPERIMENTS.md](UI_EXPERIMENTS.md).
+
+Select a card, inspect metadata, and play its excerpt. Retrieve neighbours, use a CLAP description, or upload an audio query. The query stays active across layout changes. Metadata filtering is separate from feature retrieval. Use original/random order to see highlighted results, or similarity order for a ranked grid. Reset clears the query and selection.
+
+Choose **Library song** or **Audio file** for audio queries. The searchable library list shows title, artist and track ID for the entire corpus, including songs on other grid pages. Library queries reuse cached embeddings and exclude the query song; uploaded files use the same encoder/preprocessing as the corpus. Both choices route through `Explorer.audio_query` and the same retrieval engine.
+
+Streamlit now displays one Pillow canvas per layout, with transparent interactive tile areas derived from `GridPage.cells`. Click a tile to select and play; click it again or its Play/Pause control to pause/resume. The tile's ■ button stops and rewinds. Both layouts share one audio element; playback continues across selection/layout reruns and stops on reset or when its tile leaves the visible page. Keyboard activation works through native buttons. There is no separate Streamlit audio control below the grid.
+
+Description, library-song and uploaded-audio queries are above the main grid. Similarity values are in the adjacent panel, with detailed metadata in an expander. The Streamlit canvas omits score footers and reserves that space for tile controls. Collection filters are in the sidebar; optional experiments and downloads are collapsed.
+
+Native Python and Gradio retain their previous interaction panels. Gradio's Apply view button applies view controls; model selection also updates immediately. Native Python uses a loopback HTTP server and browser UI, independently of Gradio and Streamlit.
+
+Stop an app with **Ctrl+C** in its terminal. To find a remaining listener on macOS, run `lsof -nP -iTCP:8000 -sTCP:LISTEN`, then `kill -TERM <PID>` with the displayed PID. Substitute 7860 for Gradio or 8502 for the FMA Streamlit runner. To stop all local Streamlit jobs, use `.venv/bin/python scripts/stop_streamlit.py`. Closing a browser tab does not stop the server.
+

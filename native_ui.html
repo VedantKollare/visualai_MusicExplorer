@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Genome</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #e9eff5; background: #101824; font: 15px system-ui, sans-serif; }
+  header { padding: 24px 32px; border-bottom: 1px solid #34465d; }
+  h1 { margin: 0 0 6px; font-size: 28px; } p { color: #b8c7d8; }
+  main { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; padding: 24px; }
+  aside { padding: 18px; background: #1c2b3d; border-radius: 12px; }
+  label { display: block; margin: 13px 0 5px; color: #b8c7d8; }
+  input, select, button { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #52677d; background: #101824; color: white; }
+  button { margin-top: 12px; cursor: pointer; } button:hover { border-color: #71e2c0; }
+  .primary { background: #71e2c0; color: #101824; font-weight: 650; }
+  .grid { display: block; max-width: 100%; height: auto; cursor: pointer; }
+  #grids { display: grid; gap: 16px; } #grids.comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toolbar { display: flex; gap: 10px; margin: 12px 0; } .toolbar button { width: auto; margin: 0; }
+  details { margin: 14px 0; } summary { cursor: pointer; color: #71e2c0; }
+  input[type=checkbox] { width: auto; margin-right: 8px; }
+  #status { color: #71e2c0; } #error { color: #ffbfad; white-space: pre-wrap; }
+  #details { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+  audio { width: min(100%, 550px); margin: 16px 0; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; padding: 12px; } }
+</style>
+<header><h1>Music Genome</h1><span>Person 1 · Explore music through learned similarity</span></header>
+<main>
+  <aside>
+    <label for="model">Embedding model</label><select id="model"><option>CLAP</option><option>MERT</option></select>
+    <label for="order">Track ordering</label><select id="order"><option>Original</option><option>Random</option><option>Similarity</option></select>
+    <label for="layout">Grid traversal</label><select id="layout"><option>Raster</option><option>Hilbert</option><option>Zigzag</option><option>Spiral inward</option><option>Spiral outward</option></select>
+    <label for="metadata_filter">Metadata filter</label><input id="metadata_filter" placeholder="Track, artist or tag words">
+    <details><summary>Browse by tag</summary>
+      <label for="tag_group">Tag group</label><select id="tag_group"><option>Genre</option><option>Instrument</option><option>Mood</option></select>
+      <label for="tag">Tag (library track count)</label><select id="tag"><option value="">All tags</option></select>
+    </details>
+    <label for="seed">Random seed</label><input id="seed" type="number" value="42">
+    <button id="shuffle">Shuffle again</button>
+    <label for="columns">Columns</label><input id="columns" type="number" min="1" max="8" value="4">
+    <label for="page_size">Tracks per page</label><select id="page_size"><option>8</option><option selected>16</option><option>32</option><option>64</option></select>
+    <label for="page">Page</label><input id="page" type="number" min="1" value="1">
+    <details><summary>Compare layouts</summary>
+      <label><input id="show_path" type="checkbox">Show numbered scan path</label>
+      <label><input id="compare" type="checkbox">Show a second layout</label>
+      <label for="compare_layout">Second traversal</label><select id="compare_layout"><option>Raster</option><option selected>Hilbert</option><option>Zigzag</option><option>Spiral inward</option><option>Spiral outward</option></select>
+    </details>
+    <label for="k">Nearest neighbours K</label><input id="k" type="number" min="1" max="64" value="8">
+    <button id="apply">Apply view</button>
+    <button id="example" class="primary">Find selected track's neighbours</button>
+    <label for="description">CLAP music description</label><input id="description" placeholder="Slow instrumental jazz with piano">
+    <button id="text_search">Search by description</button>
+    <label for="query_source">Audio query source</label>
+    <select id="query_source"><option>Library song</option><option>Audio file</option></select>
+    <div id="library_input">
+      <label for="song_filter">Search library songs</label><input id="song_filter" placeholder="Title, artist or track ID">
+      <label for="song">Choose a library song</label><select id="song"><option value="">Choose a song…</option></select>
+    </div>
+    <div id="file_input" hidden>
+      <label for="upload">Audio query (first 30 seconds)</label><input id="upload" type="file" accept="audio/*">
+    </div>
+    <button id="audio_search">Search by audio</button>
+    <div id="query_reference" hidden>
+      <p id="query_title"></p>
+      <button id="preview_query">Play query reference</button>
+      <button id="stop_query">Stop query reference</button>
+    </div>
+    <audio id="player" controls hidden></audio>
+    <button id="reset">Reset collection and query</button>
+  </aside>
+  <section aria-label="Music collection">
+    <p id="status" aria-live="polite">Loading collection…</p>
+    <p id="error" role="alert"></p>
+    <p>Click a square to inspect and listen. Mint = selected · gold = retrieved.</p>
+    <div class="toolbar"><button id="previous">← Previous page</button><button id="next">Next page →</button></div>
+    <p id="compare_caption" hidden>Same tracks and scores in both grids; only placement changes. Path numbers show this page's placement sequence.</p>
+    <div id="grids">
+      <div><p id="primary_label">Raster</p><img class="grid" id="grid" alt="Selectable grid of square track metadata cards"></div>
+      <div id="comparison_panel" hidden><p id="comparison_label">Hilbert</p><img class="grid" id="comparison_grid" alt="Same tracks arranged with the second traversal"></div>
+    </div>
+    <div class="toolbar"><button id="csv_export">Export collection / results CSV</button><button id="png_export">Download current page PNG</button></div>
+    <h2>Selected track</h2>
+    <p id="details">Select a square to see its metadata.</p>
+  </section>
+</main>
+<script>
+// Send only interface state; Python owns all retrieval and placement logic.
+const defaults = {model: 'CLAP', order: 'Original', layout: 'Raster', metadata_filter: '', seed: 42,
+  columns: 4, page: 1, k: 8, page_size: 16, tag_group: 'Genre', tag: '', show_path: false, compare: false, compare_layout: 'Hilbert'};
+const fields = Object.keys(defaults);
+const numeric = ['seed', 'columns', 'page', 'k', 'page_size'];
+const booleans = ['show_path', 'compare'];
+const element = id => document.getElementById(id);
+let state = {selected_id: null, query: null};
+let songs = [];
+let queryReference = null, playbackContext = 'selected', previousSelected = null;
+
+function referenceLabel() {
+  element('preview_query').textContent = playbackContext === 'query' && !element('player').paused ? 'Pause query reference' : 'Play query reference';
+}
+function songOptions() {
+  const selected = element('song').value, words = element('song_filter').value.toLowerCase().trim().split(/\s+/);
+  const choices = songs.filter(([label]) => words.every(word => label.toLowerCase().includes(word)));
+  element('song').replaceChildren(new Option('Choose a song…', ''), ...choices.map(([label, id]) => new Option(label, id)));
+  if (choices.some(([, id]) => id === selected)) element('song').value = selected;
+}
+function querySource() {
+  element('library_input').hidden = element('query_source').value !== 'Library song';
+  element('file_input').hidden = element('query_source').value !== 'Audio file';
+}
+function readControls() {
+  for (const key of fields) state[key] = booleans.includes(key) ? element(key).checked : numeric.includes(key) ? Number(element(key).value) : element(key).value;
+}
+async function loadTags() {
+  const response = await fetch('/tags?group=' + encodeURIComponent(element('tag_group').value));
+  const tags = await response.json();
+  if (!response.ok) throw new Error(tags.error);
+  element('tag').replaceChildren(...tags.map(([label, value]) => new Option(label, value)));
+}
+function textAvailability() {
+  element('description').disabled = element('model').value !== 'CLAP';
+  element('text_search').disabled = element('model').value !== 'CLAP';
+}
+async function show(click, audioQuery, action, comparisonClick=false) {
+  element('error').textContent = '';
+  element('status').textContent = 'Loading cached features or encoding query…';
+  readControls();
+  try {
+    const response = await fetch('/view', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, action, comparison_click: comparisonClick, ...(click ? {click} : {}), ...(audioQuery ? {audio_query: audioQuery} : {})})});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    state = result.state;
+    for (const key of fields) { if (booleans.includes(key)) element(key).checked = state[key]; else element(key).value = state[key]; }
+    element('grid').src = 'data:image/png;base64,' + result.image;
+    element('primary_label').textContent = state.layout;
+    element('comparison_label').textContent = state.compare_layout;
+    element('comparison_panel').hidden = !result.comparison_image;
+    element('compare_caption').hidden = !result.comparison_image;
+    element('grids').classList.toggle('comparing', Boolean(result.comparison_image));
+    if (result.comparison_image) element('comparison_grid').src = 'data:image/png;base64,' + result.comparison_image;
+    element('status').textContent = result.summary;
+    element('previous').disabled = state.page <= 1;
+    element('next').disabled = state.page >= result.pages;
+    element('details').textContent = Object.entries(result.details).map(([key, value]) => `${key}: ${value}`).join('\n') || 'Select a square to see its metadata.';
+    const player = element('player');
+    const referenceChanged = queryReference?.track_id !== result.query_preview?.track_id;
+    if (playbackContext === 'query' && referenceChanged) { player.pause(); playbackContext = 'selected'; }
+    queryReference = result.query_preview;
+    element('query_reference').hidden = !queryReference;
+    element('query_title').textContent = queryReference ? `Query reference: ${queryReference.title}` : '';
+    if (state.selected_id !== previousSelected) playbackContext = 'selected';
+    if (playbackContext === 'selected' && player.getAttribute('src') !== result.audio) {
+      player.pause();
+      if (result.audio) player.src = result.audio;
+      else player.removeAttribute('src');
+    }
+    previousSelected = state.selected_id;
+    player.hidden = !player.getAttribute('src');
+    referenceLabel();
+    textAvailability();
+  } catch (error) { element('error').textContent = error.message; element('status').textContent = 'Unable to update view'; }
+}
+function query(kind, value) {
+  if (!value) { element('error').textContent = 'Select a track, enter a description or upload audio first.'; return; }
+  state.query = {kind, value}; element('order').value = 'Similarity'; element('page').value = 1; show();
+}
+element('apply').onclick = () => show();
+element('preview_query').onclick = () => {
+  if (!queryReference) return;
+  const player = element('player');
+  if (playbackContext === 'query' && !player.paused) { player.pause(); return; }
+  if (player.getAttribute('src') !== queryReference.audio) { player.pause(); player.src = queryReference.audio; }
+  playbackContext = 'query'; player.hidden = false;
+  player.play().catch(error => { element('error').textContent = error.message; });
+};
+element('stop_query').onclick = () => {
+  if (playbackContext === 'query') { element('player').pause(); element('player').currentTime = 0; }
+};
+for (const event of ['play', 'pause', 'ended']) element('player').addEventListener(event, referenceLabel);
+element('model').onchange = () => { textAvailability(); show(); };
+element('example').onclick = () => query('example', state.selected_id);
+element('text_search').onclick = () => query('text', element('description').value.trim());
+element('query_source').onchange = querySource;
+element('tag_group').onchange = async () => {
+  try { await loadTags(); element('page').value = 1; show(); }
+  catch (error) { element('error').textContent = error.message; }
+};
+for (const id of ['tag', 'page_size']) element(id).onchange = () => { element('page').value = 1; show(); };
+for (const id of ['layout', 'show_path', 'compare', 'compare_layout']) element(id).onchange = () => show();
+element('previous').onclick = () => show(null, null, 'previous');
+element('next').onclick = () => show(null, null, 'next');
+element('shuffle').onclick = () => show(null, null, 'shuffle');
+element('song_filter').oninput = songOptions;
+element('song').onchange = () => { if (element('song').value) { state.selected_id = element('song').value; show(); } };
+function selectGrid(event, comparisonClick) {
+  const image = event.currentTarget, box = image.getBoundingClientRect();
+  show([(event.clientX - box.left) * image.naturalWidth / box.width, (event.clientY - box.top) * image.naturalHeight / box.height], null, null, comparisonClick);
+}
+element('grid').onclick = event => selectGrid(event, false);
+element('comparison_grid').onclick = event => selectGrid(event, true);
+async function exportView(format) {
+  try {
+    const response = await fetch('/export', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, format})});
+    if (!response.ok) throw new Error((await response.json()).error);
+    const url = URL.createObjectURL(await response.blob()), link = document.createElement('a');
+    link.href = url; link.download = format === 'csv' ? 'music_genome_collection.csv' : 'music_genome_page.png';
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { element('error').textContent = error.message; }
+}
+element('csv_export').onclick = () => exportView('csv');
+element('png_export').onclick = () => exportView('png');
+element('audio_search').onclick = async () => {
+  if (element('query_source').value === 'Library song') {
+    show(null, {source: 'Library song', song_id: element('song').value});
+    return;
+  }
+  const file = element('upload').files[0];
+  if (!file || file.size > 25 * 1024 * 1024) { element('error').textContent = 'Choose an audio file smaller than 25 MB.'; return; }
+  try {
+    const response = await fetch('/upload', {method: 'POST', body: file});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    show(null, {source: 'Audio file', audio_path: result.path});
+  } catch (error) { element('error').textContent = error.message; }
+};
+element('reset').onclick = async () => {
+  state = {selected_id: null, query: null};
+  for (const key of fields) { if (booleans.includes(key)) element(key).checked = defaults[key]; else element(key).value = defaults[key]; }
+  await loadTags();
+  element('description').value = ''; element('upload').value = '';
+  element('query_source').value = 'Library song'; element('song_filter').value = '';
+  element('song').value = ''; songOptions(); querySource(); show();
+};
+fetch('/songs').then(response => response.json()).then(result => { songs = result; songOptions(); })
+  .catch(error => { element('error').textContent = 'Cannot load library songs: ' + error.message; });
+loadTags().then(() => show()).catch(error => { element('error').textContent = error.message; });
+</script>
+</html>

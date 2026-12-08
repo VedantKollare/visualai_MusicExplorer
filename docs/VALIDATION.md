@@ -1,0 +1,11 @@
+# Validation scope
+
+The full catalog has 8,000 checksum/CRC-verified FMA Small originals and 7,988 usable reference IDs. CLAP has 512 dimensions; MERT has 768. Both caches passed finite unit-vector, stable-ID, identical-excerpt top-1, library-query exclusion and final-page raster/Hilbert checks. Full preparation, extraction timings and per-ID exclusions are in [FMA download evidence](FMA_DOWNLOAD.md).
+
+The automated suite covers cache provenance, exact ranking, audio preparation, queries and reference previews, ordering/traversal, pagination, exports, callbacks, projection cache identity and lazy ID-bound Atlas media. Projection checks use actual t-SNE and reject changed provenance. Media checks cover bounded byte-range responses, PNG thumbnails and unknown/path-traversal IDs.
+
+All 23 full-catalog foundation Chromium checks passed after the tab refactor, with zero page errors. They cover real Streamlit tile play/pause/resume/stop, keyboard activation, shared comparison playback, reset, description/library/upload queries and query-reference playback in both model spaces. Atlas passed separate Chromium checks with the official component and all 7,988 CLAP points: real dot selection, the correct square thumbnail/audio ID, advancing playback, pause/resume on UMAP and t-SNE, lazy placeholder tabs and return to the foundation view, with zero page errors. The current automated suite passes 87 tests, and `pip check` reports no broken requirements. See `scripts/check_atlas.py`; browser checks require a running temporary server and Playwright Chromium.
+
+Run `.venv/bin/python -m pytest -q` and `.venv/bin/python -m pip check`. Use `.venv/bin/python scripts/fma.py browser --queries` for query playback and `.venv/bin/python scripts/check_atlas.py` for the map. Evidence is written under `cache/fma_small`; screenshots live in `docs/images`. Stop the temporary server afterwards using `.venv/bin/python scripts/stop_streamlit.py`.
+
+Checks establish functioning implementation and media decoding, not subjective listening quality or semantic retrieval accuracy. The [MERT diagnostic](SIMILARITY_DIAGNOSTIC.md) documents its high raw-cosine baseline without changing rankings. Individual perceptual evaluation, reports and showcase video remain future work.
