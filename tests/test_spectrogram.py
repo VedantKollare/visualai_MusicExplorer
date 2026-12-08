@@ -141,3 +141,21 @@ def test_p3_t8_benchmark_records_sizes_and_failures(spectro_cache):
     assert report["tracks"] == len(spectro_cache) and report["failures"] == 0
     assert set(report["descriptor_seconds"]) == set(store.REPRESENTATIONS)
     assert any(name.startswith("transforms/") for name in report["cache_bytes"])
+
+
+def test_p3_t9_csls_offsets_are_cached_declared_and_used(spectro_cache):
+    from music_genome.similarity import csls_offsets, rank
+    explorer = Explorer(spectro_cache)
+    matrix, config = explorer.feature_store("mel_hog")
+    assert config["hubness_correction"] == store.HUBNESS_CORRECTION
+    # Offsets are stored with the features and follow the manifest row order.
+    np.testing.assert_allclose(config["csls_offsets"],
+                               csls_offsets(matrix, store.HUBNESS_CORRECTION["neighbours"]), atol=1e-6)
+    # Library queries rank by 2*cos - offset but still report raw cosine.
+    query_id = config["track_ids"][0]
+    matches = explorer.retrieve("mel_hog", {"kind": "example", "value": query_id})
+    expected = rank(matrix, matrix[0], config["track_ids"], len(matrix), exclude_id=query_id,
+                    offsets=config["csls_offsets"])
+    assert matches == expected
+    raw = dict(rank(matrix, matrix[0], config["track_ids"], len(matrix), exclude_id=query_id))
+    assert all(score == pytest.approx(raw[track_id]) for track_id, score in matches)

@@ -3,7 +3,8 @@
 Layout under CACHE/spectrogram/:
   checkpoints/<signature>/<hash>.npz   per-track images (resumable extraction)
   transforms/<stft|mel|cqt>/           images.npy [N,128,256] uint8, track_ids.json, spec.json
-  <transform>_<descriptor>/            features.npy [N,D] float32, track_ids.json, spec.json
+  <transform>_<descriptor>/            features.npy [N,D] float32, csls_offsets.npy [N] float32,
+                                       track_ids.json, spec.json
   failures.jsonl                       one line per failed track and stage
 """
 import hashlib
@@ -15,10 +16,14 @@ import numpy as np
 
 from ..dataset import manifest_fingerprint
 from ..settings import CACHE
-from ..similarity import normalise
+from ..similarity import csls_offsets, normalise
 from . import descriptors, transforms
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+# CSLS (Conneau et al. 2018): rank by 2*cos(q, x) - r_x, where r_x is x's mean cosine to its
+# k nearest corpus neighbours. It demotes hub tracks; see docs/SPECTROGRAM_ANALYSIS.md.
+HUBNESS_CORRECTION = {"method": "CSLS", "neighbours": 10,
+                      "applies_to": "ranking order only; reported scores stay raw cosine"}
 ROOT = CACHE / "spectrogram"
 REPRESENTATIONS = tuple(f"{t}_{d}" for t in transforms.TRANSFORMS for d in descriptors.DESCRIPTORS)
 
@@ -40,7 +45,8 @@ def representation_config(representation):
     transform, descriptor = split(representation)
     return {"representation_id": representation, "transform": transform, "descriptor": descriptor,
             "transform_config": transforms.TRANSFORM_CONFIG, "descriptor_config": descriptors.CONFIG[descriptor],
-            "metric": "cosine similarity", "score_order": "descending", "version": SCHEMA_VERSION}
+            "metric": "cosine similarity", "score_order": "descending",
+            "hubness_correction": HUBNESS_CORRECTION, "version": SCHEMA_VERSION}
 
 
 def dependency_versions():
@@ -110,7 +116,9 @@ def save_transform_images(transform, ids, stack, valid, tracks):
 
 def save_features(representation, ids, matrix, tracks):
     folder = ROOT / representation
+    offsets = csls_offsets(matrix, HUBNESS_CORRECTION["neighbours"])
     write_atomic(folder / "features.npy", lambda stream: np.save(stream, matrix.astype(np.float32)))
+    write_atomic(folder / "csls_offsets.npy", lambda stream: np.save(stream, offsets))
     write_json(folder / "track_ids.json", ids)
     write_json(folder / "spec.json", {**representation_config(representation),
                                       "cache_schema_version": SCHEMA_VERSION, "dimensions": int(matrix.shape[1]),
@@ -149,8 +157,11 @@ def load_features(representation, tracks):
     matrix = np.load(ROOT / representation / "features.npy", allow_pickle=False)
     if matrix.shape != (len(ids), spec["dimensions"]):
         raise ValueError(f"{representation} feature cache has an invalid shape.")
+    offsets = np.load(ROOT / representation / "csls_offsets.npy", allow_pickle=False)
+    if offsets.shape != (len(ids),) or not np.isfinite(offsets).all():
+        raise ValueError(f"{representation} CSLS offsets are invalid. Run python extract_spectrograms.py.")
     ordered, rows = manifest_order(ids, tracks)
-    return normalise(matrix[rows]), {**spec, "track_ids": ordered}
+    return normalise(matrix[rows]), {**spec, "track_ids": ordered, "csls_offsets": offsets[rows]}
 
 
 @lru_cache(maxsize=8)

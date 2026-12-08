@@ -114,7 +114,8 @@ def create_app():
     with gr.Blocks(title="Music Genome · Spectrogram", analytics_enabled=False) as demo:
         state = gr.State(start_state())
         gr.Markdown("# Music Genome · Spectrogram\nPerson 3 · each tile is the track's own spectrogram · "
-                    "retrieval compares HOG or LBP image descriptors with cosine similarity")
+                    "retrieval compares HOG or LBP image descriptors with cosine similarity, "
+                    "ordered with CSLS (k=10) to demote hub tracks")
         with gr.Row():
             with gr.Column(scale=1):
                 transform = gr.Radio(TRANSFORM_CHOICES, value="mel", label="Transform")

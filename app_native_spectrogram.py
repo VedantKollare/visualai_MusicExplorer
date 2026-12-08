@@ -105,7 +105,8 @@ class SpectrogramApp:
         self.canvas.bind("<Button-1>", self.click)
         self.space_label = ttk.Label(side, font=("TkDefaultFont", 10, "bold"))
         self.space_label.pack(anchor="w")
-        ttk.Label(side, text="Raw cosine, higher is closer; not a confidence percentage.").pack(anchor="w")
+        ttk.Label(side, text="Raw cosine, higher is closer; not a confidence percentage.\n"
+                                    "Order uses CSLS (k=10) to demote hub tracks.").pack(anchor="w")
         self.results = tk.Listbox(side, width=64, height=12)
         self.results.pack(fill="x", pady=4)
         self.detail_label = ttk.Label(side, wraplength=500)

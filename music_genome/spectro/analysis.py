@@ -5,8 +5,10 @@ Relevance = same top-level FMA genre (the first genre tag). Every metric reports
 import numpy as np
 
 
-def retrieval_metrics(matrix, labels, artists=None, k=10, block=512):
+def retrieval_metrics(matrix, labels, artists=None, k=10, block=512, offsets=None):
     """Per-query P@k, AP and chance levels; optionally exclude the query's own artist.
+
+    With CSLS offsets the ranking uses 2*cos - offset, exactly as the apps do.
 
     Returns arrays of length N plus the top-k neighbour indices (self excluded).
     """
@@ -18,6 +20,8 @@ def retrieval_metrics(matrix, labels, artists=None, k=10, block=512):
     for start in range(0, n, block):
         rows = np.arange(start, min(start + block, n))
         scores = matrix[rows] @ matrix.T
+        if offsets is not None:
+            scores = 2 * scores - np.asarray(offsets, dtype=np.float32)[None, :]
         scores[np.arange(len(rows)), rows] = -np.inf  # never retrieve the query itself
         if artists is not None:
             scores[artists[rows][:, None] == artists[None, :]] = -np.inf
@@ -115,7 +119,9 @@ def perturb(audio, name, rate=22050, seed=0):
     raise ValueError(f"Unknown perturbation: {name}")
 
 
-def rank_of(matrix, query, target):
+def rank_of(matrix, query, target, offsets=None):
     """1-based rank of the target row when the corpus is ranked against a query vector."""
     scores = matrix @ query
+    if offsets is not None:
+        scores = 2 * scores - offsets
     return int(np.sum(scores > scores[target]) + 1)

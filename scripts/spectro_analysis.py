@@ -36,11 +36,12 @@ def common_spaces(tracks):
     loaded = {rep: store.load_features(rep, tracks) for rep in store.REPRESENTATIONS}
     shared = set.intersection(*(set(config["track_ids"]) for _, config in loaded.values()))
     ids = [t.track_id for t in tracks if t.track_id in shared]
-    spaces = {}
+    spaces, offsets = {}, {}
     for rep, (matrix, config) in loaded.items():
         row = {track_id: i for i, track_id in enumerate(config["track_ids"])}
-        spaces[rep] = matrix[[row[i] for i in ids]]
-    return ids, spaces
+        rows = [row[i] for i in ids]
+        spaces[rep], offsets[rep] = matrix[rows], config["csls_offsets"][rows]
+    return ids, spaces, offsets
 
 
 def describe_corpus(tracks, ids):
@@ -59,7 +60,7 @@ def describe_corpus(tracks, ids):
 
 def run_core(tracks, out, k=10):
     started = time.perf_counter()
-    ids, spaces = common_spaces(tracks)
+    ids, spaces, offsets = common_spaces(tracks)
     lookup = {t.track_id: t for t in tracks}
     labels = np.array([lookup[i].genre_tags[0] for i in ids])
     artists = np.array([lookup[i].artist for i in ids])
@@ -86,7 +87,21 @@ def run_core(tracks, out, k=10):
             "different_track_cosine": dict(zip(["p05", "median", "p95"], map(float, np.quantile(
                 analysis.pair_cosines(matrix, analysis.sample_pairs(len(ids), 20_000)), [.05, .5, .95])))),
         }
-        print(f"{rep}: P@{k} {results['spaces'][rep]['artist_filtered']['p_at_k']['mean']:.3f}", flush=True)
+        # The apps rank with CSLS; measure what that changes against the raw cosine above.
+        csls_plain = analysis.retrieval_metrics(matrix, labels, None, k, offsets=offsets[rep])
+        csls_filtered = analysis.retrieval_metrics(matrix, labels, artists, k, offsets=offsets[rep])
+        results["spaces"][rep]["csls"] = {
+            "correction": store.HUBNESS_CORRECTION,
+            "artist_filtered": {"p_at_k": analysis.bootstrap_ci(csls_filtered["p_at_k"]),
+                                "map": analysis.bootstrap_ci(csls_filtered["ap"])},
+            "unfiltered": {"p_at_k": analysis.bootstrap_ci(csls_plain["p_at_k"]),
+                           "map": analysis.bootstrap_ci(csls_plain["ap"])},
+            "p_at_k_change": analysis.paired_difference(csls_filtered["p_at_k"], filtered["p_at_k"]),
+            "map_change": analysis.paired_difference(csls_filtered["ap"], filtered["ap"]),
+            "hubness": analysis.hubness(csls_plain["neighbours"], len(ids))[0],
+            "jaccard_with_raw": float(analysis.jaccard_overlap(csls_plain["neighbours"], plain["neighbours"]).mean())}
+        print(f"{rep}: P@{k} {results['spaces'][rep]['artist_filtered']['p_at_k']['mean']:.3f} raw, "
+              f"{results['spaces'][rep]['csls']['artist_filtered']['p_at_k']['mean']:.3f} CSLS", flush=True)
 
     # Pairwise comparison: paired P@k difference, neighbour overlap and distance-structure correlation.
     from scipy.stats import spearmanr
@@ -123,7 +138,7 @@ def perturbed_vectors(path):
 
 def run_robustness(tracks, out, queries=200, workers=4):
     started = time.perf_counter()
-    ids, spaces = common_spaces(tracks)
+    ids, spaces, offsets = common_spaces(tracks)
     lookup = {t.track_id: t for t in tracks}
     # Stratified, seeded sample: the same count from each genre.
     rng = np.random.default_rng(42)
@@ -132,18 +147,20 @@ def run_robustness(tracks, out, queries=200, workers=4):
         by_genre.setdefault(lookup[track_id].genre_tags[0], []).append(i)
     per_genre = max(1, queries // len(by_genre))
     chosen = sorted(int(i) for rows in by_genre.values() for i in rng.choice(rows, min(per_genre, len(rows)), replace=False))
-    ranks = {(p, rep): [] for p in PERTURBATIONS for rep in store.REPRESENTATIONS}
+    ranks = {(p, rep, m): [] for p in PERTURBATIONS for rep in store.REPRESENTATIONS for m in ("raw", "csls")}
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for done, (row, vectors) in enumerate(zip(chosen, pool.map(perturbed_vectors,
                                                                     [lookup[ids[i]].audio_path for i in chosen])), 1):
             for (name, rep), vector in vectors.items():
-                ranks[(name, rep)].append(analysis.rank_of(spaces[rep], vector, row))
+                ranks[(name, rep, "raw")].append(analysis.rank_of(spaces[rep], vector, row))
+                ranks[(name, rep, "csls")].append(analysis.rank_of(spaces[rep], vector, row, offsets[rep]))
             if done % 20 == 0 or done == len(chosen):
                 print(f"robustness {done}/{len(chosen)}", flush=True)
-    summary = {"queries": len(chosen), "corpus": len(ids), "perturbations": PERTURBATIONS, "results": {}}
-    for (name, rep), values in ranks.items():
+    summary = {"queries": len(chosen), "corpus": len(ids), "perturbations": PERTURBATIONS,
+               "results": {}, "csls": {}}
+    for (name, rep, mode), values in ranks.items():
         values = np.asarray(values)
-        summary["results"].setdefault(rep, {})[name] = {
+        summary["results" if mode == "raw" else "csls"].setdefault(rep, {})[name] = {
             "recall_at_1": float(np.mean(values == 1)), "recall_at_10": float(np.mean(values <= 10)),
             "mrr": float(np.mean(1 / values)), "median_rank": float(np.median(values))}
     summary["elapsed_seconds"] = time.perf_counter() - started
@@ -189,6 +206,30 @@ def figure_retrieval(results, folder):
     figure.savefig(folder / "spectro_analysis_retrieval.png", dpi=150)
 
 
+def figure_hubness(results, folder):
+    """Hub concentration before (raw cosine) and after CSLS ranking, one row per space."""
+    from matplotlib.figure import Figure
+    reps = list(store.REPRESENTATIONS)
+    y = np.arange(len(reps))
+    figure = Figure(figsize=(10, 3.8), layout="constrained")
+    panels = [("never_retrieved_fraction", 100, f"Tracks in no one's top {results['k']} (%)"),
+              ("max_occurrence", 1, f"Most top-{results['k']} lists one track appears in")]
+    for axis, (key, scale, title) in zip(figure.subplots(1, 2, sharey=True), panels):
+        raw = np.array([results["spaces"][r]["hubness"][key] for r in reps]) * scale
+        fixed = np.array([results["spaces"][r]["csls"]["hubness"][key] for r in reps]) * scale
+        axis.hlines(y, fixed, raw, color=GRID, linewidth=2)
+        axis.plot(raw, y, "o", color=ORANGE, markersize=7, label="raw cosine")
+        axis.plot(fixed, y, "o", color=BLUE, markersize=7, label=f"CSLS (k={store.HUBNESS_CORRECTION['neighbours']})")
+        axis.set_xlim(left=0)
+        axis.set_yticks(y, [store.label(r) for r in reps], color=INK)
+        axis.invert_yaxis()
+        axis.set_title(title, loc="left", fontsize=11, color=INK)
+        style(axis)
+    handles, names = figure.axes[0].get_legend_handles_labels()
+    figure.legend(handles, names, frameon=False, fontsize=8, loc="outside upper right", ncols=2)
+    figure.savefig(folder / "spectro_analysis_hubness.png", dpi=150)
+
+
 def heatmap(values, rows, columns, title, path, fmt="{:.2f}", vmin=None, vmax=None):
     """Single-hue sequential heatmap with every cell labelled (identity never colour-only)."""
     from matplotlib.figure import Figure
@@ -216,6 +257,8 @@ def figures(results, robustness, folder):
     reps = list(store.REPRESENTATIONS)
     labels = [store.label(r) for r in reps]
     figure_retrieval(results, folder)
+    if all("csls" in results["spaces"][r] for r in reps):
+        figure_hubness(results, folder)
     genres = list(results["corpus"]["genres"])
     heatmap([[results["spaces"][r]["artist_filtered"]["p_at_k_by_genre"][g] for g in genres] for r in reps],
             labels, genres, f"Precision@{results['k']} by query genre (artist excluded)",
@@ -232,6 +275,11 @@ def figures(results, robustness, folder):
         heatmap([[robustness["results"][r][p]["recall_at_10"] for p in PERTURBATIONS] for r in reps],
                 labels, [PERTURBATION_LABELS[p] for p in PERTURBATIONS], "Robustness: original track in top 10 after the change (Recall@10)",
                 folder / "spectro_analysis_robustness.png", vmin=0, vmax=1)
+        if robustness.get("csls"):
+            heatmap([[robustness["csls"][r][p]["recall_at_10"] for p in PERTURBATIONS] for r in reps],
+                    labels, [PERTURBATION_LABELS[p] for p in PERTURBATIONS],
+                    "Robustness with CSLS ranking (Recall@10)",
+                    folder / "spectro_analysis_robustness_csls.png", vmin=0, vmax=1)
 
 
 if __name__ == "__main__":

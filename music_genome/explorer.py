@@ -104,7 +104,7 @@ class Explorer:
             vector = encoder.encode_text(value) if kind == "text" else encoder.encode_audio(value)
         else:
             raise ValueError(f"Unknown query type: {kind}")
-        matches = rank(matrix, vector, ids, len(ids), exclude_id=excluded)
+        matches = rank(matrix, vector, ids, len(ids), exclude_id=excluded, offsets=config.get("csls_offsets"))
         # Bound query history so uploaded queries do not grow memory indefinitely.
         if len(self.results) >= 32:
             self.results.pop(next(iter(self.results)))

@@ -43,3 +43,30 @@ def test_perturbations_and_rank():
     matrix = np.eye(3)
     assert analysis.rank_of(matrix, np.array([0, 1, 0.5]), 1) == 1
     assert analysis.rank_of(matrix, np.array([0, 1, 0.5]), 0) == 3
+
+
+def test_csls_demotes_a_hub_without_changing_reported_cosine():
+    from music_genome.similarity import csls_offsets, rank
+    rng = np.random.default_rng(0)
+    points = rng.normal(size=(60, 50))
+    points[0] = points[1:].mean(axis=0)  # a central "hub" close to everyone
+    unit = points / np.linalg.norm(points, axis=1, keepdims=True)
+    offsets = csls_offsets(unit, 5)
+    assert offsets.shape == (60,) and offsets[0] == offsets.max()
+    ids = [str(i) for i in range(60)]
+
+    def hub_count(correction):
+        return sum("0" in dict(rank(unit, unit[i], ids, 5, exclude_id=ids[i], offsets=correction))
+                   for i in range(1, 60))
+    assert hub_count(offsets) < hub_count(None) / 2
+    # Scores stay raw cosine; only the order changes.
+    pairs = rank(unit, unit[3], ids, 60, offsets=offsets)
+    assert all(score == pytest.approx(float(unit[int(i)] @ unit[3]), abs=1e-6) for i, score in pairs)
+    # The analysis path ranks the same way.
+    labels = np.zeros(60)
+    metrics = analysis.retrieval_metrics(unit, labels, k=5, offsets=offsets)
+    assert [ids[j] for j in metrics["neighbours"][3]] == [i for i, _ in rank(unit, unit[3], ids, 5, exclude_id="3", offsets=offsets)]
+    # Tiny corpora clamp k to n - 1 instead of failing; a single row cannot be corrected.
+    np.testing.assert_allclose(csls_offsets(unit, 100), csls_offsets(unit, 59))
+    with pytest.raises(ValueError):
+        csls_offsets(unit[:1], 10)

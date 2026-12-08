@@ -223,6 +223,8 @@ def render(explorer, dataset_status):
         st.subheader("Similarity")
         st.caption(f"{store.label(state['model'])} · cosine similarity, higher is closer")
         st.caption("Raw cosine is not a confidence percentage; scales differ between spaces.")
+        st.caption("Order uses CSLS (k=10) to demote hub tracks, so a slightly lower cosine "
+                   "can rank above a higher one.")
         if query:
             reference = explorer.lookup[query["value"]].label if query["kind"] == "example" else "Uploaded audio"
             st.caption(f"Query: {reference}")
