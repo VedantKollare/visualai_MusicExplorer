@@ -68,8 +68,12 @@ Windows 11, CPU only, Python 3.12, librosa 1.0.1, scikit-image 0.26.0.
 
 These timings are from the pilot only. Scaling linearly to 7,988 tracks suggests about 37 minutes of extraction and about 1.8 GB of cache including checkpoints. These are projections, not measurements. They check mechanics, not retrieval quality.
 
+## Full corpus (FMA Small)
+
+All 7,988 usable tracks were extracted on 2026-12-08 with `python scripts/fma.py spectro-extract --workers 10`. It took 12.8 minutes on 10 CPU workers. 7,987 tracks succeeded and 1 was rejected as near-silent (`fma_072059`, logged in `failures.jsonl`). Peak RSS was 884 MB and the cache is 1.8 GB. Results of the meta-analysis are in [SPECTROGRAM_ANALYSIS.md](SPECTROGRAM_ANALYSIS.md).
+
 ## Not done yet
 
-- Full 7,988-track extraction. Run `python scripts/fma.py spectro-extract` once the full corpus is present.
 - Optional visual patch retrieval (spec 5.5) and an optional pretrained CNN space.
-- Comparative research analyses. These are out of scope for this phase.
+- Hubness reduction for the HOG spaces (see the analysis).
+- A listening test. Nothing here measures perceived similarity.

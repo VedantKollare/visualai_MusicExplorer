@@ -184,7 +184,8 @@ def figure_retrieval(results, folder):
         axis.invert_yaxis()
         axis.set_title(title, loc="left", fontsize=11, color=INK)
         style(axis)
-    figure.axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+    handles, names = figure.axes[0].get_legend_handles_labels()
+    figure.legend(handles, names, frameon=False, fontsize=8, loc="outside upper right", ncols=2)
     figure.savefig(folder / "spectro_analysis_retrieval.png", dpi=150)
 
 
