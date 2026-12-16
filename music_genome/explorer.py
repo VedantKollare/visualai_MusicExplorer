@@ -159,7 +159,7 @@ class Explorer:
                            int(state["page"]), page_size=int(state["page_size"]),
                            selected_id=state["selected_id"], matches=matches, show_path=state["show_path"],
                            show_scores=state.get("show_scores", True), tile_controls=state.get("tile_controls", False),
-                           card=self.card(state["model"]))
+                           card=self.card(state["model"]), render_scale=state.get("render_scale", 1))
         query_label = state["query"]["kind"] if state["query"] else "none"
         summary = (f"{len(self.tracks)} tracks · {len(grid.cells)} visible / {grid.total} shown · page {grid.page}/{grid.pages} · "
                    f"{state['model']} / cosine · query: {query_label} · "

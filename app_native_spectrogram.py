@@ -19,7 +19,7 @@ class SpectrogramApp:
         self.root, self.explorer, self.player = root, explorer, Player()
         self.state = {**initial_state(), "model": "mel_hog"}
         self.grid = None
-        root.title("Music Genome · Spectrogram (Vedant)")
+        root.title("Sound Atlas · Spectrogram (Vedant)")
         root.geometry(f"{min(1500, root.winfo_screenwidth() - 40)}x{min(900, root.winfo_screenheight() - 80)}")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.build_controls()
@@ -201,7 +201,7 @@ class SpectrogramApp:
         try:
             action()
         except (ValueError, OSError, RuntimeError) as exc:
-            messagebox.showerror("Music Genome", str(exc))
+            messagebox.showerror("Sound Atlas", str(exc))
 
     # ---- rendering ------------------------------------------------------------
     def refresh(self):
@@ -210,7 +210,7 @@ class SpectrogramApp:
             self.grid, summary, details, _ = self.explorer.build(self.state)
             _, matches = self.explorer.collection(self.state)
         except (ValueError, OSError, RuntimeError) as exc:
-            messagebox.showerror("Music Genome", f"{exc}\nRun python extract_spectrograms.py if a cache is missing.")
+            messagebox.showerror("Sound Atlas", f"{exc}\nRun python extract_spectrograms.py if a cache is missing.")
             return
         self.state["page"] = self.grid.page
         self.status.configure(text=summary.replace(self.state["model"], store.label(self.state["model"])))

@@ -54,16 +54,33 @@ def navigation(explorer, name, result):
     ids=config.get('track_ids',explorer.ids)
     with section('Song waypoints and route controls', expanded=True, help='Choose two to four ordered songs. Each adjacent pair defines normalized vector interpolation targets, which retrieve unused library recordings.'):
         st.subheader('Build a listening bridge between songs',help='Choose 2–4 ordered waypoints. For every adjacent pair, form z(t)=L2_normalise((1−t)za+t zb). Each intermediate target retrieves the closest unused recording by cosine; endpoints are kept exactly. This is a SMOTE-like vector interpolation followed by retrieval. A high target-fit score means a nearby library vector exists; it does not prove a perceptually smooth transition. Changing waypoint order changes the path.')
-        def randomize_waypoints():
-            """Choose a fresh route and stop previews belonging to the previous route."""
-            key = name + '_waypoints'
-            count = max(2, len(st.session_state.get(key, [])))
-            st.session_state[key] = np.random.default_rng().choice(ids, count, replace=False).tolist()
-            st.session_state.pop(name + '_bridge', None)
+        def randomize_waypoints(mode='Any genres'):
+            """Sample two distinct eligible songs, respecting the requested primary genres."""
+            rng = np.random.default_rng()
+            groups = {}
+            for track_id in ids:
+                tags = explorer.lookup[track_id].genre_tags
+                if tags:
+                    groups.setdefault(tags[0], []).append(track_id)
+            if mode == 'Same genre':
+                eligible = [g for g, songs in groups.items() if len(songs) >= 2]
+                if not eligible:
+                    return
+                chosen = rng.choice(groups[rng.choice(eligible)], 2, replace=False).tolist()
+            elif mode == 'Different genres':
+                if len(groups) < 2:
+                    return
+                genres = rng.choice(list(groups), 2, replace=False)
+                chosen = [str(rng.choice(groups[g])) for g in genres]
+            else:
+                chosen = rng.choice(ids, 2, replace=False).tolist()
+            st.session_state[name+'_waypoints'] = chosen
+            st.session_state.pop(name+'_bridge', None)
             st.session_state._playback_epoch = uuid.uuid4().hex
 
-        st.button('Pick random waypoints', key=name+'_random_waypoints', on_click=randomize_waypoints,
-                  help='Choose new songs for the route, keeping the number of waypoints. Then build the bridge.')
+        mode, choose = st.columns([3, 1], vertical_alignment='bottom')
+        pair_mode = mode.selectbox('Random pair', ['Any genres', 'Same genre', 'Different genres'], key=name+'_pair_mode', help='Same/different refers to the supplied primary genre. In these two constrained modes, genres are sampled uniformly, then songs within them. Any genres samples songs uniformly from the eligible library.')
+        choose.button('Choose two songs', key=name+'_random_waypoints', on_click=randomize_waypoints, args=(pair_mode,))
         choices=pick_song(explorer,'Ordered song waypoints',name+'_waypoints',ids=ids,multiple=True,default=[ids[0],ids[-1]])
         if choices:
             recording_table(explorer,choices,name+'_waypoint_table',title='Chosen waypoints',extra=[{'Waypoint':i+1} for i in range(len(choices))])
@@ -78,8 +95,6 @@ def navigation(explorer, name, result):
         with section('Retrieved bridge and random comparison', expanded=True, help='The guided route retrieves songs near interpolation targets. A seeded random route keeps the endpoints and route length, and both are scored against the same targets.'):
             _,_,selected,curve=stored
             extra=[{column:values[i] for column,values in curve.items()} for i in range(len(selected))]
-            recording_table(explorer,selected,name+'_bridge_table',extra=extra,title='Vector-guided bridge')
-            math_details('navigation',curve)
             st.subheader('Compare the vector path with a random path',help='Both previews use the exact same first and last songs, the same number of songs, up-to-four-second excerpts and 0.5-second linear crossfades. Random intermediate songs are sampled uniformly without replacement from the catalog, excluding the endpoints. The seed makes a baseline repeatable. For more than two waypoints the random baseline deliberately retains only the first and last, not the middle waypoints. This is a listening comparison, not a statistical test.')
             def refresh_random_songs():
                 """A new seed refreshes the comparison songs, scores and crossfade together."""
@@ -87,26 +102,33 @@ def navigation(explorer, name, result):
                 st.session_state._playback_epoch = uuid.uuid4().hex
 
             seed = int(st.session_state.setdefault(name+'_random_seed', 42))
-            st.button('Refresh random songs', key=name+'_refresh_random', on_click=refresh_random_songs,
-                                   help='Resample intermediate songs while keeping the first and last songs and the vector-guided route.')
+            if not AUDIO_ENABLED:
+                st.button('Refresh random songs', key=name+'_refresh_random', on_click=refresh_random_songs)
             random_rows=experiments.random_bridge(len(ids),ids.index(selected[0]),ids.index(selected[-1]),len(selected),seed)
             random_ids=[ids[i] for i in random_rows]
             targets=experiments.path_targets(matrix,[ids.index(i) for i in choices],steps)
             random_curve=experiments.route_scores(matrix,random_rows,targets,ids.index(selected[0]),ids.index(selected[-1]))
+            if AUDIO_ENABLED:
+                # Cache each audio pair by its exact routes; no extra action or loading animation.
+                prepared=[audio_preview(tuple(explorer.lookup[i] for i in path)) for path in (selected,random_ids)]
+                for column,(audio,segments),title,suffix in zip(st.columns(2),prepared,['Vector-guided path','Random intermediate songs'],['vector','random']):
+                    with column:
+                        render_timeline(audio,segments,title,key=name+'_timeline_'+suffix, on_refresh=refresh_random_songs if suffix=='random' else None)
+                        st.download_button('Download '+title.lower(),audio,suffix+'_bridge.wav','audio/wav',key=name+'_download_'+suffix)
+                st.caption('The playhead follows the audio clock. During a fade, both song cards show their linear mix gains. Click a timeline segment to seek.')
+            st.caption('The guided route searches for songs near each vector target; the random route keeps the endpoints but samples its interior songs. Listen first, then inspect the scores below.')
             st.subheader('How closely does each route follow the intermediate targets?',help='At step j both routes are compared with the same intended interpolated unit vector z(j). The guided curve is the chosen guided song’s dot product with z(j); the random curve uses the random song at that same position. The random route does not define a new target path. Both endpoints match by construction; interior random scores change with the seed. A high score means vector alignment, not a measured listening preference.')
             comparison=pd.DataFrame({'Step':curve['Step'],'Vector-guided':curve['Fit to interpolated target'],'Random':random_curve['Fit to interpolated target']}).melt('Step',var_name='Route',value_name='Cosine')
+            guided_fit = np.mean(curve['Fit to interpolated target'][1:-1])
+            random_fit = np.mean(random_curve['Fit to interpolated target'][1:-1])
+            st.caption(f'Interior guided songs average {guided_fit:.3f} cosine to their targets, versus {random_fit:.3f} for this random draw. Endpoints are omitted from this summary because they match by construction.')
             plot(comparison,'Step:O','Cosine:Q','Step along the intended bridge','Cosine to the same intermediate target (−1 to 1)',color='Route:N')
             with section('Songs in the random comparison', help='Intermediate recordings are sampled uniformly without replacement. Endpoints are fixed and the displayed target-fit score uses the guided interpolation target.'):
                 recording_table(explorer,random_ids,name+'_random_table',title='Seeded random bridge',extra=[{column:values[i] for column,values in random_curve.items()} for i in range(len(random_ids))])
-            # Cache each audio pair by its exact routes; no extra action or loading animation.
-            if not AUDIO_ENABLED:
-                return
-            prepared=[audio_preview(tuple(explorer.lookup[i] for i in path)) for path in (selected,random_ids)]
-            for column,(audio,segments),title,suffix in zip(st.columns(2),prepared,['Vector-guided path','Random intermediate songs'],['vector','random']):
-                with column:
-                    render_timeline(audio,segments,title,key=name+'_timeline_'+suffix)
-                    st.download_button('Download '+title.lower(),audio,suffix+'_bridge.wav','audio/wav',key=name+'_download_'+suffix)
-            st.caption('The playhead follows the audio clock. During a fade, both song cards show their linear mix gains. Click a timeline segment to seek.')
+
+            with section('Shortlisted songs and similarity details', help='Inspect the exact guided recordings, target-fit scores and vector construction after comparing the previews.'):
+                recording_table(explorer,selected,name+'_bridge_table',extra=extra,title='Vector-guided bridge')
+                math_details('navigation',curve)
 
 
 def steering(explorer,name,result):
@@ -134,6 +156,7 @@ def steering(explorer,name,result):
             except ValueError as exc: st.error(str(exc))
         saved=st.session_state.get('steered_results')
         if saved and saved[:4]==(song,contrast,reverse,strength):
+            st.caption('These are the nearest library recordings to the steered vector for the chosen direction and strength. Inspect their attributes and listen to assess whether the intended preference is reflected.')
             recording_table(explorer,[i for i,_ in saved[4]],'steering_results_table',title='Steered recordings',extra=[{'Cosine to steered vector':score} for _,score in saved[4]])
 
 
@@ -154,6 +177,7 @@ def semantic_ui(explorer, result):
         return
     st.subheader('Does changing one concept change the retrieved music?',help='Each pair changes an intended acoustic attribute while retaining a similar sentence structure. Text cosine measures how distinct the two prompt vectors are. Top-20 overlap is |A∩B|/20, where A and B are their full-library retrieval sets. Low overlap means the rankings changed, not that the requested attribute was correctly understood. Independent attribute labels would be needed to measure that.')
     st.dataframe([{'Contrast':r['contrast'],'Text–text cosine':r['text_cosine'],'Top-20 retrieved-set overlap':r['top20_overlap']} for r in data['contrasts']],hide_index=True)
+    st.caption('Changed wording can change the retrieved set, but set overlap alone does not tell us whether the intended musical attribute was understood.')
     choice=st.selectbox('Inspect a controlled contrast',[r['contrast'] for r in data['contrasts']], help='Each prompt pair changes one intended attribute. Compare top-twenty overlap and top-ranked songs to inspect sensitivity to that wording change.')
     row=next(r for r in data['contrasts'] if r['contrast']==choice)
     a,b=st.columns(2)
@@ -168,5 +192,6 @@ def semantic_ui(explorer, result):
         st.info('“Without drums” is a deliberate stress test. High overlap can reveal weak sensitivity to negation, but listening or labelled drum annotations are needed to determine correctness.')
     st.subheader('Does a combined prompt behave like its ingredients?',help='Rank the library separately for descriptions A, B and their natural-language combination. Report the combined prompt’s top-20 overlap with each ingredient’s top-20. This tests changes in retrieval behaviour under composition; an intersection of retrieval sets is not ground truth for the conjunction.')
     st.dataframe([{k:v for k,v in r.items() if k!='examples'} for r in data['compositions']],hide_index=True)
+    st.caption('A combined description may favour one ingredient rather than their conjunction. The overlaps describe retrieval behaviour, not attribute correctness.')
     for row in data['compositions']:
         with section(row['joint_prompt'], help='Inspect retrieval for a composed CLAP text prompt. Top-twenty overlaps compare the combined description with each constituent description.'): st.dataframe(row['examples'],hide_index=True)

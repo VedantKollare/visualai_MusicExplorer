@@ -1,4 +1,4 @@
-# Music Genome
+# Sound Atlas
 
 A shared music explorer comparing foundation-model embeddings, measured audio descriptors and spectrogram image descriptors. **8,000 FMA Small originals are retained; the common playable catalog contains 7,988 songs.** The other 12 remain in the inventory with explicit exclusion reasons.
 
@@ -85,7 +85,7 @@ Open **http://127.0.0.1:8502**.
 
 [Dataset EDA methods](docs/DATASET_EDA.md) describe the counts, acoustic summaries and sampling limits.
 
-Spectrogram is the first querying subtab. All three explorers use the same full-width workspace with independent Collection, Grid layout and Layout experiments panels. Search inputs and query representations can collapse without resetting the query. Spectrogram tiles contain only the picture; song names and playback appear on hover or keyboard focus, and remain available on touch screens.
+Spectrogram is the first querying subtab. All three explorers use the same full-width workspace: a compact Grid layout control row, independent Collection/Layout experiments panels and adjacent results/inspection cards. Search inputs and query representations can collapse without resetting the query. Spectrogram tiles contain only the picture; song names and playback appear on hover or keyboard focus, and remain available on touch screens.
 
 Inactive views skip expensive work. Query-reference controls stay beside inputs, and tiles provide their own playback controls. The shared grid offers original/random/similarity order and raster/Hilbert/zigzag/spiral traversal. Collection filters, comparison, pagination and CSV/PNG exports remain available. Explanations live in tooltips or collapsed help.
 
@@ -115,7 +115,7 @@ kill -TERM <PID>
 | Query, grids, playback | `explorer.py`, `similarity.py`, `grid.py`, `exports.py`, `playback.py`, `tile_player.py`, `tile_player_assets/` | Tejas base; Vedant extends shared adapters for its spaces |
 | Handcrafted | `handcrafted.py`, `ui/handcrafted.py`, `scripts/handcrafted.py`, `tests/test_handcrafted.py` | Aryan base; Tejas adds full-catalog/UI integration and query fingerprints |
 | Atlas | `atlas_sources.py`, `projections.py`, `atlas_media.py`, `ui/atlas.py`, Atlas scripts/tests | Tejas shared integration |
-| Panel workspace | `ui/workspace.py`, `scripts/check_workspace.py` | Tejas shared UI integration for all three prongs |
+| Panel workspace | `ui/workspace.py`, `ui/theme.css`, `ui/chart_panel.py`, `scripts/check_workspace.py` | Tejas shared UI integration for all three prongs |
 | Spectrograms | `music_genome/spectro/`, `ui/spectrogram.py`, `extract_spectrograms.py`, spectrogram apps/scripts/tests/docs | Vedant on its feature branch |
 
 Paths in this table are relative to `music_genome/` unless otherwise qualified. The [detailed contribution map](CONTRIBUTIONS.md) lists complete paths and shared-file changes.
@@ -169,3 +169,7 @@ Foundation analysis: run `.venv/bin/python scripts/analyse_foundation.py` once w
 Extend foundation experiments with `.venv/bin/python scripts/analyse_experiments.py`. The vector navigation retrieves real recordings along interpolated vectors and can crossfade them; it does not decode embeddings into generated music.
 
 Steering now offers 16 contrasts in both directions (32 orientations). Forward/Reverse swaps the exact same prompt vectors, and the source/target descriptions are displayed explicitly. Geometry, neighbourhood/hubness and centering sections have been removed from the foundation UI and preparation workflow.
+
+Query references combine playback, metadata and representation in one panel. **Songs shown** controls both browsing page size and query result count. Song pickers support random choices; vector navigation offers any/same/different-genre pairs and inline random-baseline refresh. Analysis captions summarize the measured results and their scope.
+
+Display conventions: sequential heatmaps use a shared ink-to-sage scale; signed correlations use blue–ink–coral with zero at the centre. Display colour maps do not enter any audio descriptor. Streamlit grids render at 3× logical resolution with unchanged cell mapping. Spectrogram thumbnails use on-demand native transform data when local audio is present; representations-only installations retain the canonical tensor’s information limit. Both use the same fixed display colour scale. About controls introduce each workspace; analysis drawers expose Method and scope alongside metric hover definitions.

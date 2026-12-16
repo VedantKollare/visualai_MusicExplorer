@@ -7,7 +7,7 @@ export default function(component) {
   controller.sync(context, new Set(track ? [track.track_id] : []), data.epoch);
   root.replaceChildren(); root.hidden = !track;
   if (!track) { error.textContent = ''; return; }
-  const card = document.createElement('div'); card.className = 'query-preview';
+  const card = document.createElement('div'); card.className = 'query-preview' + (data.compact ? ' compact' : '');
   card.dataset.trackId = track.track_id;
   const metadata = document.createElement('div'); metadata.className = 'query-metadata';
   const heading = document.createElement('span'); heading.className = 'query-heading';
@@ -23,7 +23,7 @@ export default function(component) {
   const clock = document.createElement('span'); clock.className = 'tile-time';
   play.onclick = () => controller.toggle(track, context);
   stop.onclick = () => { if (controller.track?.track_id === track.track_id) controller.stop(); };
-  controls.append(play, stop, clock); card.append(metadata, controls); root.append(card);
+  controls.append(play, stop, clock); if (!data.compact) card.append(metadata); card.append(controls); root.append(card);
   const update = () => {
     const active = controller.track?.track_id === track.track_id;
     const playing = active && !controller.audio.paused && !controller.audio.ended;

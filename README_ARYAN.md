@@ -23,6 +23,7 @@ For group g, distance is the RMS difference of standardized features divided by 
 | --- | --- |
 | `music_genome/handcrafted.py` | Descriptor extraction, frozen preprocessing, weighting and filtering |
 | `music_genome/ui/handcrafted.py` | Library/upload queries, group weights, raw ranges and fingerprints |
+| `music_genome/ui/handcrafted_representation.py`, `handcrafted_visuals.py` | Expandable method explanation, interactive 115-cell query/result fingerprints and group contributions |
 | `music_genome/analysis/handcrafted/` | Single-group retrieval, ablation and genre distributions |
 | `music_genome/analysis/comparison/` | Shared-ID representation comparison |
 | `scripts/handcrafted.py`, `tests/test_handcrafted*.py` | Extraction, validation and regression checks |
@@ -37,6 +38,6 @@ The base descriptor method and ablation are Aryan's. Tejas added shared full-cat
 .venv/bin/python scripts/fma.py serve
 ```
 
-Open **Querying / Exploring → Handcrafted**. Fingerprint colors show standardized values clipped to ±3 for display; retrieval uses the full standardized values. Weighted distances retain their own units.
+Open **Querying / Exploring → Handcrafted**. Open **How the handcrafted representation works** for the descriptor groups, frozen preprocessing and distance equation. Query/result fingerprints use six interactive bands: hover shows the descriptor, raw units, actual standardized value and imputation status. Colours clip to ±3 for display; retrieval uses the full standardized values. Weighted distances retain their own units.
 
 The [SQLite bundle](docs/REPRESENTATION_BUNDLE.md) contains the complete handcrafted cache. Library queries, fingerprints, Atlas and analysis work without recordings. For comparisons with spectrograms, align the common 7,987 IDs and account for missing `fma_072059`. Handcrafted Atlas uses Euclidean distance; search uses calibrated weighted group distance.

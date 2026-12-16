@@ -50,6 +50,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading',name='How closely does each route follow the intermediate targets?',exact=True)).to_be_visible()
     expect(page.get_by_role('button',name='Create comparison previews',exact=True)).to_have_count(0)
     expect(page.get_by_role('combobox',name='Inspect a bridge recording',exact=True)).to_have_count(0)
+    page.get_by_text('Shortlisted songs and similarity details',exact=True).click()
     bridge_table=page.locator('.recording-table').filter(has=page.get_by_text('Vector-guided bridge',exact=True))
     bridge_table.locator('.row-play').first.click()
     page.wait_for_function('window.__musicGenomePlayer.audio.currentTime > .2')
@@ -111,7 +112,7 @@ with sync_playwright() as p:
     expect(page.get_by_text('Balanced accuracy',exact=True)).to_be_visible()
     page.screenshot(path=str(ROOT/'docs/images/mert_analysis.png'),full_page=True)
     page.get_by_role('tab',name='Handcrafted ablation',exact=True).click()
-    expect(page.get_by_role('heading',name='1 · Each ingredient on its own',exact=True)).to_be_visible(timeout=60000)
+    expect(page.get_by_role('heading',name='Each descriptor group on its own',exact=True)).to_be_visible(timeout=60000)
     page.get_by_role('tab',name='Representation comparison',exact=True).click()
     expect(page.get_by_text('Clusters closest to genres',exact=True)).to_be_visible(timeout=120000)
     assert not errors,errors

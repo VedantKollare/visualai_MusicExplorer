@@ -10,14 +10,19 @@ import tempfile
 import uuid
 from pathlib import Path
 
+import numpy as np
 import streamlit as st
+from .about import about_tab
 
 from music_genome import handcrafted as hc
 from music_genome.exports import grid_png
 from music_genome.grid import render_grid
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
-from .workspace import collection_controls, query_panel
+from .query_reference import query_reference
+from .workspace import collection_controls, query_panel, result_columns
+from .handcrafted_representation import explanation, render_fingerprint
+from .handcrafted_visuals import contribution_chart
 
 GROUP_HELP = {"rhythm": "tempo, onsets, tempogram", "harmony": "chroma, tonnetz", "timbre": "MFCCs, spectral shape",
               "dynamics": "RMS level", "texture": "spectral contrast, zero crossings", "repetition": "chroma lag similarity"}
@@ -34,17 +39,9 @@ DEFAULTS = {"order": "Original", "layout": "Raster", "seed": 42, "columns": 4, "
             "weights": {g: 1.0 for g in hc.GROUPS}, "attribute_ranges": {}}
 
 
-def render_fingerprint(heading, label, values, missing, key):
-    """Query and selected-song strips share the same scale, groups and legend."""
-    with section("Query representation" if heading == "Query fingerprint" else heading, expanded=heading == "Query fingerprint", help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing. Fingerprints clip standardized values to ±3 for display only; missing measurements are imputed using the frozen reference median.'), st.container(key=key):
-        st.markdown(f"**{heading}**")
-        st.image(hc.fingerprint_image(values, missing), width="stretch")
-        st.caption(label, help="Blue = below corpus average; red = above; grey = imputed. "
-                   "The shared corpus scale is clipped to ±3 standard deviations for display only.")
-
-
 def render(explorer, dataset_status):
     """Aryan entry point."""
+    about_tab('Handcrafted', 'Compare 115 measured descriptors in six groups. Weights change calibrated group distances; raw attribute ranges restrict candidates before ranking.')
     st.subheader("Handcrafted representations")
     try:
         if st.session_state.get("hc_store_for") is not explorer:
@@ -53,6 +50,7 @@ def render(explorer, dataset_status):
     except ValueError as exc:
         st.info(f"{exc}\n\nThen restart the app.")
         return
+    explanation()
     state = {**DEFAULTS, **st.session_state.get("hc_view", {})}
     st.session_state.hc_view = state
     st.session_state.setdefault("hc_order", state["order"])
@@ -86,7 +84,7 @@ def render(explorer, dataset_status):
 
     # Query inputs above the grid: library song or uploaded audio.
     with query_panel("hc_search_bar"):
-        st.markdown("### Find music")
+        st.markdown("#### Find music")
         from music_genome.settings import AUDIO_ENABLED
         mode = st.radio("Search method", ["Library song", "Audio file"] if AUDIO_ENABLED else ["Library song"], horizontal=True, key="hc_mode",
                         label_visibility="collapsed")
@@ -94,7 +92,7 @@ def render(explorer, dataset_status):
             if mode == "Library song":
                 with st.form("hc_library", border=False):
                     field, action = st.columns([5, 1], vertical_alignment="bottom")
-                    song_id = pick_song(explorer,"Choose a library song","hc_song",container=field)
+                    song_id = pick_song(explorer,"Choose a library song","hc_song",container=field,in_form=True)
                     if action.form_submit_button("Find similar", type="primary", width="stretch"):
                         resolved = explorer.audio_query("Library song", song_id=song_id)
                         set_query(resolved["kind"], resolved["value"])
@@ -122,12 +120,15 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            render_query_preview(explorer, state, key="hc_query_preview")
             if state["query"]:
-                values, _, missing = store.query_fingerprint(state["query"])
+                values, raw, _ = store.query_vector(state["query"]["kind"], state["query"]["value"])
+                missing = ~np.isfinite(raw)
                 query = state["query"]
                 label = explorer.lookup[query["value"]].label if query["kind"] == "example" else "Uploaded query audio"
-                render_fingerprint("Query fingerprint", label, values, missing, "hc_query_fingerprint")
+                with query_reference(explorer, state, "hc_query"):
+                    render_fingerprint("Query fingerprint", label, values, raw, missing, "hc_query_fingerprint", embedded=True)
+            else:
+                render_query_preview(explorer, state, key="hc_query_preview")
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
 
@@ -164,7 +165,7 @@ def render(explorer, dataset_status):
         state["page"] = max(1, min(int(state["page"]), pages))
         grid = render_grid(explorer.tracks, ids, int(state["columns"]), state["layout"], state["page"],
                            page_size=int(state["page_size"]), selected_id=state["selected_id"], matches=matches,
-                           show_scores=False, tile_controls=True, show_path=state.get("show_path", False))
+                           show_scores=False, tile_controls=True, render_scale=3, show_path=state.get("show_path", False))
     except (ValueError, OSError, RuntimeError) as exc:
         st.error(str(exc))
         return
@@ -173,7 +174,7 @@ def render(explorer, dataset_status):
         view = st.session_state.hc_view
         view["page"] = max(1, min(int(view["page"]) + step, pages))
 
-    collection, side = st.columns([3, 1], gap="large")
+    collection, side = result_columns("hc_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,), key="hc_prev", width="stretch")
@@ -184,9 +185,9 @@ def render(explorer, dataset_status):
             st.info("No tracks match these filters or ranges.")
         selected = state["selected_id"]
         if selected in store.row:
-            z, _, missing = store.fingerprint(selected)
+            _, raw, missing = store.fingerprint(selected)
             render_fingerprint("Selected song fingerprint", explorer.lookup[selected].label,
-                               z, missing, "hc_selected_fingerprint")
+                               store.z[store.row[selected]], raw, missing, "hc_selected_fingerprint")
         with section("Download this view", help='CSV exports track metadata and available retrieval scores. PNG exports the currently rendered grid with the same cell ordering.'):
             a, b = st.columns(2)
             a.download_button("Results CSV", hc.results_csv(explorer.lookup, ids, matches, state),
@@ -209,12 +210,16 @@ def render(explorer, dataset_status):
             st.button("Find similar to this", key="hc_find_selected", width="stretch",
                       on_click=set_query, args=("example", selected))
             if selected in parts:
-                st.caption("Distance by group", help="Weighted contributions sum to the total distance.")
-                st.dataframe([{"Group": g, "Contribution": parts[selected][g]} for g in hc.GROUPS], hide_index=True,
-                             column_config={"Contribution": st.column_config.NumberColumn(format="%.3f")})
+                st.caption("Distance by group", help="Weighted contributions sum to the total distance. A larger bar identifies a group in which this result differs more from the query.")
+                st.altair_chart(contribution_chart(parts[selected]), width="stretch")
+                with section("Numeric contributions", help='Exact additive terms in the weighted group distance.'):
+                    st.dataframe([{"Group": g, "Contribution": parts[selected][g]} for g in hc.GROUPS], hide_index=True,
+                                 column_config={"Contribution": st.column_config.NumberColumn(format="%.3f")})
             if selected in store.row:
                 _, raw, missing = store.fingerprint(selected)
                 with section("Measured values", help='Inspect the raw descriptor values and units before imputation and frozen reference scaling.'):
                     shown = [n for n in hc.FEATURE_NAMES if not any(s in n for s in ("mfcc", "chroma", "tonnetz", "contrast", "tempogram"))]
                     st.dataframe([{"Descriptor": n, "Value": None if missing[hc.FEATURE_NAMES.index(n)] else
                                    float(raw[hc.FEATURE_NAMES.index(n)]), "Unit": hc.unit_of(n)} for n in shown], hide_index=True)
+        else:
+            st.caption("Select a tile to inspect its feature fingerprint, measurements and metadata.")

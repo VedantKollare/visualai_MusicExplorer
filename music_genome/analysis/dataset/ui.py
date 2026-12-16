@@ -119,6 +119,10 @@ def acoustic_analysis(explorer, frame):
             metric_help('Spearman correlation')
             correlations = metrics.feature_correlations(data, acoustics.FEATURES)
             st.altair_chart(charts.heatmap(correlations, percent=False, extra=['Paired songs:Q']), width='stretch')
+            off = correlations[correlations.Row.ne(correlations.Column)].dropna(subset=['Value'])
+            if not off.empty:
+                strongest = off.loc[off.Value.abs().idxmax()]
+                st.caption(f"{strongest.Row} and {strongest.Column} have the strongest absolute rank association ({strongest.Value:+.2f}). Their overlap may contain partly redundant information; this does not establish causality.")
         with section('Inspect the joint acoustic distributions', explain=True,
                      help='A fixed random display sample of up to 2,000 recordings (seed 42) makes point overlap manageable. The same sample is reused for both axes; nonfinite pairs are then omitted. Full-catalogue summaries above do not use this subsample. Pan or zoom the plot; hover for source metadata.'):
             labels = list(acoustics.FEATURES)

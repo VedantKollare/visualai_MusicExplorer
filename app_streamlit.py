@@ -1,6 +1,7 @@
 """Tabbed Streamlit shell; each representation owns an independent view module."""
 import json
 import uuid
+from pathlib import Path
 
 import streamlit as st
 
@@ -8,18 +9,12 @@ from music_genome.dataset import load_manifest
 from music_genome.explorer import Explorer
 from music_genome.settings import DATA, AUDIO_ENABLED
 from music_genome.tile_player import render_playback_guard
+from music_genome.ui.about import about_tab
 from music_genome.ui import atlas, eda, foundation, handcrafted, spectrogram, dataset
 
-st.set_page_config(page_title="Music Genome", page_icon="♫", layout="wide", initial_sidebar_state="collapsed")
-st.markdown("""<style>
-    .block-container { max-width: none; padding: 1.5rem 2.5rem; }
-    [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
-    .st-key-explorer_workspace [data-testid="stExpander"] { border-radius: 12px; background: #142133; }
-    .st-key-explorer_workspace [data-testid="stExpander"] summary { font-weight: 600; }
-    h1 { letter-spacing: -.04em; }
-    .st-key-search_bar, .st-key-hc_search_bar, .st-key-sp_search_bar { background: #1c2b3d; border-radius: 12px; }
-    .st-key-similarity_panel, .st-key-sp_similarity_panel { position: sticky; top: 4rem; }
-</style>""", unsafe_allow_html=True)
+st.set_page_config(page_title="Sound Atlas", page_icon="♫", layout="wide", initial_sidebar_state="collapsed")
+st.markdown("<style>" + (Path(__file__).parent / "music_genome/ui/theme.css").read_text() + "</style>",
+            unsafe_allow_html=True)
 
 
 @st.cache_resource
@@ -50,7 +45,7 @@ try:
 except (OSError, ValueError):
     status = {}
 
-st.title("Music Genome")
+st.title("Sound Atlas")
 if not AUDIO_ENABLED:
     st.info("Representations-only mode supports library queries, saved CLAP descriptions, vector labs and analysis. Audio playback and uploads require the full setup.")
 
@@ -59,6 +54,7 @@ dataset_tab, querying, embedding_map, embedding_eda = st.tabs(
     ["Dataset", "Querying / Exploring", "Embedding Atlas", "Analysis"], key="main_tab", on_change="rerun")
 if querying.open:
     with querying, st.container(key="explorer_workspace"):
+        about_tab('Querying / Exploring', 'Browse the same library through three representations. Choose a query, inspect its neighbours and listen from the tiles. Ordering ranks songs; traversal only places that sequence on the grid.')
         vision, learned, acoustic = st.tabs(
             ["Spectrogram", "Foundation models", "Handcrafted"], key="representation_tab", on_change="rerun")
         if learned.open:
@@ -75,14 +71,17 @@ if querying.open:
                 spectrogram.render(explorer, status)
 if embedding_map.open:
     with embedding_map:
+        about_tab('Embedding Atlas', 'Inspect two-dimensional projections of the cached representations, coloured by primary genre. Select a point for metadata and playback. Projection distances approximate, but do not replace, distances in the original feature space.')
         activate("atlas")
         atlas.render(explorer)
 if embedding_eda.open:
     with embedding_eda:
+        about_tab('Analysis', 'Compare retrieval, genre prediction, clustering and sensitivity to audio edits. Each study declares its own sample, exclusions and metric; scores from different protocols should not be treated as interchangeable.')
         activate("eda")
         eda.render(explorer)
 
 if dataset_tab.open:
     with dataset_tab:
+        about_tab('Dataset', 'FMA Small excerpts and supplied metadata form the shared catalogue. Explore creator coverage, genre annotations and cached acoustic measurements before interpreting representation scores.')
         activate("dataset")
         dataset.render(explorer)

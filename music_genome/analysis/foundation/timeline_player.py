@@ -13,6 +13,6 @@ def component():
         css=(ASSETS/'timeline.css').read_text(),js=(ASSETS/'timeline.js').read_text())
 
 
-def render(audio, segments, title, key):
+def render(audio, segments, title, key, on_refresh=None):
     url=runtime.get_instance().media_file_mgr.add(audio,'audio/wav',key)
-    component()(key=key,data={'url':url,'segments':segments,'title':title},height='content')
+    component()(key=key, data={'url':url,'segments':segments,'title':title,'refresh':on_refresh is not None}, on_refresh_change=on_refresh, height='content')

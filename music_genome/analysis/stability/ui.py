@@ -29,7 +29,7 @@ def render_metrics(frame, per_edit=False):
 
 
 def render(explorer):
-    st.subheader("Do edited songs still sound alike to the representations?", help="Purpose: measure whether edits preserve song identity, nearby songs and genre structure. The same 250 clean recordings form the fixed search gallery for every space. Each recording receives one random edit; its edited vector queries that clean gallery. This separates identity recovery from useful neighbourhood and genre stability. Expand the design for edit ranges and distance definitions.")
+    st.subheader("How stable is retrieval after an audio edit?", help="Purpose: measure whether edits preserve song identity, nearby songs and genre structure. The same 250 clean recordings form the fixed search gallery for every space. Each recording receives one random edit; its edited vector queries that clean gallery. This separates identity recovery from useful neighbourhood and genre stability. Expand the design for edit ranges and distance definitions.")
     if not REPORT.exists():
         st.info("Prepare the study with python scripts/analyse_stability.py.")
         return
@@ -38,14 +38,15 @@ def render(explorer):
         st.info("The saved study uses a different reference catalog.")
         return
     frame = pd.DataFrame(report["paired"])
-    st.caption("250 songs · 50 per edit · 15 representations · each edited query compared with its clean original")
+    st.write('We edit one property of each of 250 randomly chosen recordings, then use the edited audio to query the original 250-song library. Each representation receives exactly the same edited recordings.')
+    st.caption('Five edits, 50 songs each: gain reduction, pitch shift, tempo change, added noise and low-pass filtering. Models, PCA bases and descriptor scaling stay fixed.')
+    st.write('Three outcomes separate the questions: does the original recording rank first; how many clean top-ten neighbours remain; and how many retrieved songs still share the query genre?')
     pooled = frame[frame.edit == "All"]
     identity_leader = pooled.loc[pooled.identity.idxmax()]
     genre_leader = pooled.loc[pooled.changed_precision.idxmax()]
-    st.write(f"{identity_leader.space} recovered {round(identity_leader.identity * identity_leader.songs)} of 250 originals. "
-             f"{genre_leader.space} gave the strongest genre retrieval after editing. "
-             f"{genre_leader.changed_precision:.1%} of its ten nearest other songs shared the query genre, "
-             f"compared with {report['chance_precision']:.1%} by chance.")
+    with st.container(border=True):
+        st.markdown('**Identity recovery and genre retrieval favour different spaces**')
+        st.caption(f"{representation_label(identity_leader.space)} recovers {round(identity_leader.identity * identity_leader.songs)} of 250 originals. {representation_label(genre_leader.space)} has the highest edited genre precision ({genre_leader.changed_precision:.1%}, versus {report['chance_precision']:.1%} random retrieval). Recovering a recording and retrieving its genre are different criteria.")
     with section("Sample, audio edits and distance metrics", help='A seeded draw of 250 songs is randomly assigned five edits, 50 songs per edit. Every representation receives the same edited audio for each song.'):
         st.write(DESIGN)
         st.write("Distance is 1 − cosine for foundation and spectrogram vectors. Handcrafted uses the mean of its six calibrated group distances. Rankings here measure representation geometry before any spectrogram hub correction.")
@@ -57,10 +58,13 @@ def render(explorer):
     with section("Genre precision drop and uncertainty", help='Subtract clean genre precision from edited precision for the same queries. Whiskers are 95% paired query-bootstrap intervals with a fixed clean gallery.'):
         metric_help('Precision change', '95% interval')
         st.altair_chart(precision_change(frame), width="stretch")
+        st.caption(f"{int((pooled.precision_change < 0).sum())} of {len(pooled)} spaces lose mean genre precision after editing. The paired intervals distinguish estimated losses from changes compatible with sampling variation.")
         st.caption("Negative changes mean lower genre precision after editing. Whiskers show paired 95% bootstrap intervals.")
     with section("Compare audio modifications", help='Compare the same 50 edited queries across representations within each modification. Different modifications use different randomly assigned groups.'):
         metric_help('Original song recovery', 'Neighbour retention', 'Precision change')
         st.altair_chart(edit_comparison(frame), width="stretch")
+        edit_means = frame[frame.edit.ne('All')].groupby('edit').identity.mean()
+        st.caption(f"Across spaces, {edit_means.idxmin()} has the lowest mean original-song recovery. Edits use different song groups, so this comparison is descriptive.")
         st.caption("Each column uses the same 50 edited songs across representations. Hover over a cell for the measured value.")
     st.subheader("Results for each representation")
     examples = pd.DataFrame(report["examples"])
@@ -69,6 +73,8 @@ def render(explorer):
         with section(representation_label(name), help='Per-edit recovery, top-ten neighbour retention and genre precision for this representation. Relative drift divides edit-to-original distance by typical between-song distance. Song examples select the largest measured drift.'):
             selected = frame[(frame.space == name) & (frame.edit != "All")].copy()
             render_metrics(selected, per_edit=True)
+            weakest = selected.loc[selected.identity.idxmin()]
+            st.caption(f"For this space, {weakest.edit} gives the lowest original recovery ({weakest.identity:.1%}); genre precision changes by {100*weakest.precision_change:+.1f} percentage points. Identity and genre stability can diverge.")
             st.caption("Gold ticks mark clean genre precision; bars show precision after editing. Hover for exact values.")
             table = pd.DataFrame({"Audio edit": selected.edit, "Recovered": selected.identity,
                 "Neighbours retained": selected.overlap, "Clean P@10": selected.clean_precision,
@@ -86,6 +92,7 @@ def render(explorer):
             "edited_ari":"Edited vs genre","partition_agreement":"Clean vs edited clusters",
             "largest_clean_cluster":"Largest clean cluster (songs)", "largest_edited_cluster":"Largest edited cluster (songs)"})
         st.caption("Read the first two columns for genre grouping. Clean vs edited compares the partitions directly. The largest-cluster sizes show whether most songs collapsed into one group.")
+        st.caption('Cluster-to-genre agreement and clean-to-edited partition agreement answer different questions: an edit can preserve a partition that already aligns poorly with genre.')
         st.dataframe(clusters.round(3), hide_index=True, width="stretch")
     with section("All representation results and sampled songs", help='Download the measured per-edit summary and exact song IDs, edit strengths and seeds used in the stability experiment.'):
         st.dataframe(frame[frame.edit == "All"][["space","relative_drift","identity","overlap","clean_precision","changed_precision"]].round(3), hide_index=True)

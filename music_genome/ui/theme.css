@@ -1,0 +1,90 @@
+/* Offline typography and one restrained palette for the whole application. */
+:root {
+    --atlas-ink: #101a20;
+    --atlas-surface: #16242b;
+    --atlas-raised: #1b2b32;
+    --atlas-border: #34484d;
+    --atlas-text: #eeeae1;
+    --atlas-muted: #acb9ba;
+    --atlas-sage: #a6d4b8;
+    --atlas-gold: #ddc49a;
+}
+.stApp {
+    background: radial-gradient(ellipse at 94% 0%, #ddc49a09, transparent 35%),
+                radial-gradient(ellipse at 0% 22%, #a6d4b807, transparent 38%), var(--atlas-ink);
+    color: var(--atlas-text);
+    font-family: 'Source Sans', 'Avenir Next', sans-serif;
+}
+.block-container { max-width: none; padding: 2rem 2.75rem 3rem; }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
+[data-testid="stHeader"] { background: #101a20e8; }
+/* An editorial title and small record mark give the shell an identity. */
+h1 {
+    font-family: 'Source Serif', Georgia, serif !important;
+    font-weight: 450 !important; font-size: clamp(2.7rem, 4.2vw, 4.3rem) !important;
+    letter-spacing: -.045em; line-height: 1.1 !important; padding-bottom: .55rem !important;
+    display: flex; align-items: center; gap: .8rem;
+}
+h1::before {
+    content: ''; width: .62em; height: .62em; flex: 0 0 .62em; border-radius: 50%;
+    background: radial-gradient(circle, var(--atlas-gold) 0 9%, #16242b 10% 23%,
+        #a6d4b8 24% 26%, #1d3438 27% 47%, #a6d4b8 48% 50%, #1d3438 51% 68%, #a6d4b8 69% 71%, transparent 72%);
+}
+h2, h3 { font-family: 'Source Serif', Georgia, serif !important; font-weight: 500 !important; letter-spacing: -.025em; }
+h2 { font-size: 2rem !important; }
+h3 { font-size: 1.6rem !important; line-height: 1.3 !important; }
+h4 { font-family: 'Source Sans', sans-serif !important; font-weight: 600 !important; letter-spacing: -.015em; }
+[data-testid="stCaptionContainer"] { color: var(--atlas-muted); line-height: 1.6; }
+/* Quiet pill navigation retains a clear active state at both tab levels. */
+.stTabs [role="tablist"] {
+    gap: .25rem; padding: .3rem; border: 1px solid #34484d88;
+    border-radius: 13px; background: #15242a99; margin-bottom: .5rem;
+}
+.stTabs [role="tab"] { padding: .45rem 1rem; border-radius: 9px; min-height: 38px; height: auto; color: #b7c3c2; }
+.stTabs [role="tab"][aria-selected="true"] { background: #a6d4b816; color: #c7e4cf; }
+.stTabs [role="tab"] p { font-size: .9rem; font-weight: 550; }
+.stTabs [data-baseweb="tab-highlight"] { background: transparent; }
+.stTabs [data-baseweb="tab-border"] { background: transparent; }
+/* Cards, drawers and inputs use the same edge treatment. */
+[data-testid="stExpander"] { border: 1px solid var(--atlas-border); border-radius: 14px; background: #16242b; overflow: hidden; }
+[data-testid="stExpander"] summary { font-weight: 550; padding-top: .75rem; padding-bottom: .75rem; }
+[data-testid="stExpander"] summary:hover { color: var(--atlas-sage); background: #a6d4b805; }
+.st-key-explorer_workspace [data-testid="stVerticalBlock"] { gap: .8rem; }
+.st-key-explorer_workspace h3 { font-size: 1.4rem !important; }
+.st-key-explorer_workspace h4 { font-size: 1.1rem; padding-top: .25rem; }
+.st-key-ui_results_panel, .st-key-sp_results_panel, .st-key-hc_results_panel,
+.st-key-ui_inspector_panel, .st-key-sp_inspector_panel, .st-key-hc_inspector_panel {
+    background: linear-gradient(150deg, #18282f, #142128); border-color: var(--atlas-border) !important;
+    border-radius: 16px; box-shadow: 0 7px 24px #00000013;
+}
+[data-baseweb="select"] > div, [data-testid="stTextInput"] input { border-radius: 9px; }
+[data-testid="stButton"] button, [data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button, [data-testid="stPopover"] button {
+    border-radius: 9px; transition: border-color .16s, background .16s, box-shadow .16s;
+}
+button[kind="primary"], button[data-testid="stBaseButton-primary"] {
+    background: linear-gradient(115deg, #a6d4b8, #8ec4b2); border-color: #a6d4b8; color: #11251e;
+    box-shadow: 0 3px 12px #00000018; font-weight: 600;
+}
+button[kind="secondary"]:hover { border-color: #8cb5a3; background: #a6d4b80b; }
+button:focus-visible, input:focus-visible { outline-color: var(--atlas-gold); }
+/* Metric cards and chart surfaces look related without decorating the data. */
+[data-testid="stMetric"] { padding: 1rem 1.15rem; border: 1px solid #34484d; border-radius: 14px; background: linear-gradient(135deg, #1b2b32, #16242b); }
+[data-testid="stMetricValue"] { font-family: 'Source Serif', Georgia, serif; color: #eeeae1; font-weight: 450; }
+[data-testid="stMetricLabel"] { color: #b8c7c3; }
+[data-testid="stDataFrame"], [data-testid="stVegaLiteChart"] { border-radius: 10px; overflow: hidden; }
+[data-testid="stTooltipIcon"] { color: #b3c2b9; }
+hr { border-color: #34484d; opacity: .7; }
+@media (max-width: 900px) {
+    .block-container { padding: 1.4rem 1rem 2rem; }
+    .stTabs [role="tab"] { padding: .4rem .65rem; }
+    .stTabs [role="tab"] p { font-size: .83rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* Explicit child colours keep captions and primary actions readable. */
+[data-testid="stCaptionContainer"] p { color: #b4c3bf !important; }
+button[kind^="primary"], button[kind^="primary"] p,
+button[data-testid="stBaseButton-primary"], button[data-testid="stBaseButton-primary"] p,
+button[data-testid="stBaseButton-primaryFormSubmit"], button[data-testid="stBaseButton-primaryFormSubmit"] p {
+    color: #10271d !important;
+}

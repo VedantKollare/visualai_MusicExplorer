@@ -23,7 +23,7 @@ def create_app():
         explorer = Explorer()
     except ValueError as exc:
         with gr.Blocks(analytics_enabled=False) as empty:
-            gr.Markdown(f"# Music Genome · Spectrogram\n{exc}")
+            gr.Markdown(f"# Sound Atlas · Spectrogram\n{exc}")
         return empty
 
     def detail(state):
@@ -111,9 +111,9 @@ def create_app():
         png_path.write_bytes(grid_png(explorer.build(state)[0]))
         return str(csv_path), str(png_path)
 
-    with gr.Blocks(title="Music Genome · Spectrogram", analytics_enabled=False) as demo:
+    with gr.Blocks(title="Sound Atlas · Spectrogram", analytics_enabled=False) as demo:
         state = gr.State(start_state())
-        gr.Markdown("# Music Genome · Spectrogram\nVedant · each tile is the track's own spectrogram · "
+        gr.Markdown("# Sound Atlas · Spectrogram\nVedant · each tile is the track's own spectrogram · "
                     "retrieval compares HOG or LBP image descriptors with cosine similarity, "
                     "ordered with CSLS (k=10) to demote hub tracks")
         with gr.Row():

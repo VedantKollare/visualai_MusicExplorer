@@ -226,3 +226,7 @@ The listening-table follow-up adds `analysis/foundation/recording_table.py` and 
 The steering refinement expands the cached CLAP contrast bank to 16 bidirectional pairs, adds `semantic.direction_prompts`, includes orientation in result identity, and removes foundation geometry/neighbourhood/centering panels and their preparation work. Reverse uses the negative of the same cached direction; it does not fit a new axis. Tests and the browser checker cover sign reversal, new prompts, stale-result invalidation and panel removal.
 
 `music_genome/ui/song_picker.py` unifies metadata autocomplete across Streamlit query and analysis song inputs. `experiments.path_targets` and `route_scores` share the intermediate path used to plot guided/random cosine fit; the lab also shows those scores in random-route rows.
+
+### Shared explorer presentation
+
+Tejas adds the shared compact browse controls and result/inspection cards (`ui/workspace.py`, `ui/theme.css`), interactive handcrafted display and explanation (`ui/handcrafted_visuals.py`, `ui/handcrafted_representation.py`), and connected analysis cards (`ui/chart_panel.py`). Aryan’s descriptor definitions, frozen preprocessing and calibrated weighted distance are reused without modification. Query and result views share all 115 descriptor cells and the same display scale.

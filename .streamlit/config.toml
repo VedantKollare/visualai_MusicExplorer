@@ -1,5 +1,10 @@
 [theme]
 base = "dark"
-primaryColor = "#71e2c0"
-backgroundColor = "#101824"
-secondaryBackgroundColor = "#1c2b3d"
+primaryColor = "#a6d4b8"
+backgroundColor = "#101a20"
+secondaryBackgroundColor = "#1b2b32"
+textColor = "#eeeae1"
+borderColor = "#34484d"
+font = "sans serif"
+headingFont = "serif"
+chartCategoricalColors = ["#91b8c8", "#a6d4b8", "#ddc49a", "#d99984", "#b6a7cb", "#92aaa0", "#c8b19b", "#799fba"]

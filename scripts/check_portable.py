@@ -123,7 +123,7 @@ def check_browser(url, tracks):
         expect(page.get_by_role("button", name="Build retrieved-song bridge", exact=True)).to_be_visible(timeout=30000)
         expect(page.get_by_role("tab", name="Language correspondence", exact=True)).to_have_count(0)
         page.get_by_role("tab", name="Handcrafted ablation", exact=True).click()
-        expect(page.get_by_role("heading", name="Handcrafted features: what makes songs sound alike?", exact=True)).to_be_visible(timeout=60000)
+        expect(page.get_by_role("heading", name="Which descriptor groups retrieve the same genre?", exact=True)).to_be_visible(timeout=60000)
         page.get_by_role("tab", name="Representation comparison", exact=True).click()
         expect(page.get_by_role("heading", name="Which representation groups genres best?", exact=True)).to_be_visible(timeout=60000)
         page.get_by_role("tab", name="Embedding Atlas", exact=True).click()

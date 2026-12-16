@@ -2,6 +2,7 @@
 from music_genome.ui.help import section, METRICS
 import json
 import streamlit as st
+from music_genome.ui.about import about_tab
 from music_genome.dataset import manifest_fingerprint, file_hash
 from music_genome.features import cache_path
 from music_genome.settings import CACHE, AUDIO_ENABLED
@@ -42,6 +43,7 @@ def render(explorer, name):
     result = model_result(explorer, name)
     if result is None:
         return
+    about_tab(name, 'CLAP aligns audio and text in a shared vector space. These studies inspect cached audio features, English prompt alignment and retrieval.' if name=='CLAP' else 'MERT represents audio using duration-weighted means of frame embeddings. These studies inspect vector retrieval and genre prediction; no text encoder is used.')
     probe = result["artist_probe"]
     labels = ["Vector navigation", "Genre prediction"]
     if name == "CLAP": labels.append("Language correspondence")
@@ -62,6 +64,7 @@ def render(explorer, name):
                     a,b = st.columns(2)
                     a.metric("Balanced accuracy", f"{probe['balanced_accuracy']:.1%}", help=METRICS["Balanced accuracy"])
                     b.metric("Macro F1", f"{probe['macro_f1']:.3f}", help=METRICS["Macro F1"])
+                    st.caption(f"The classifier recovers {probe['balanced_accuracy']:.1%} of each genre on average on this held-out split. This measures accessible genre information, rather than cluster quality.")
                     st.caption(f"{probe['train_tracks']:,} training / {probe['test_tracks']:,} test songs · known artist overlap: {probe['artist_overlap']}")
                     heatmap(probe["confusion"], probe["genres"], "Row-normalised test confusion: columns are predicted genre.", True)
                     if probe["missing_training_genres"]:
@@ -78,14 +81,21 @@ def render(explorer, name):
                 a.metric("Zero-shot balanced accuracy", f"{language['balanced_accuracy']:.1%}", help=METRICS["Balanced accuracy"])
                 b.metric("Zero-shot macro F1", f"{language['macro_f1']:.3f}", help=METRICS["Macro F1"])
                 c.metric("Median top-two cosine margin", f"{language['median_top_two_margin']:.3f}", help="For each song, subtract the second-highest candidate-genre cosine from the highest, then take the median over songs. A small margin means the top two genre descriptions are similarly aligned. A large margin need not mean the winner is correct; this is not a probability.")
+                st.caption(f"English genre descriptions reach {language['balanced_accuracy']:.1%} balanced accuracy without fitting a classifier. The remaining errors show that audio–text alignment does not cleanly separate every genre.")
                 heatmap(language["confusion"], language["genres"], "Row-normalised zero-shot confusion: columns are text-predicted genre.", True)
                 heatmap(language["mean_cosine_by_genre"], language["genres"], "Mean audio/text cosine: source audio genres versus candidate text genres.")
             with section('Text-to-audio genre retrieval', expanded=True, help='Each ensemble genre text vector ranks all songs by cosine. Precision@10 compares top-ten source-genre matches with that genre’s corpus frequency.'):
                 st.subheader("Can a genre description retrieve matching songs?", help="Reverse direction: each ensemble genre text vector ranks all reference songs by cosine. Precision@10 counts source-genre matches in the top ten; the per-genre random baseline is its corpus frequency. No classifier or genre-specific threshold is fitted.")
-                st.dataframe(language.get("text_retrieval", []), hide_index=True)
+                retrieval = language.get("text_retrieval", [])
+                st.dataframe(retrieval, hide_index=True)
+                if retrieval:
+                    improved = sum(r['precision_at_10'] > r['random_baseline'] for r in retrieval)
+                    st.caption(f"{improved} of {len(retrieval)} genre prompts retrieve more same-genre songs than their frequency baseline. Performance still depends on which genre is requested.")
             with section('Prompt wording sensitivity', expanded=True, help='Hold the audio library and genre vocabulary fixed while changing the prompt template. Compare balanced accuracy and prediction agreement.'):
                 st.subheader("How much does wording matter?", help="Hold audio vectors and candidate genres fixed; change only the sentence template around each genre name. Balanced accuracy is mean recall over genres, so larger genres do not dominate. Agreement is the fraction of song predictions matching the averaged-template prediction. Different results reveal wording sensitivity. The three prompts are exploratory, not an independently selected best prompt set.")
                 st.dataframe(language["templates"], hide_index=True)
+                scores = [r['balanced_accuracy'] for r in language['templates']]
+                st.caption(f"Changing only prompt wording moves balanced accuracy from {min(scores):.1%} to {max(scores):.1%}. Prompt choice is part of the evaluation, even with frozen embeddings.")
                 with section("Exact genre prompts", help='These are the exact text templates used to encode candidate genres with the pinned CLAP text encoder.'):
                     st.write(language["prompts"])
             with section('Musical descriptions and contrasts', expanded=True, help='Compare retrieval under paired prompts and composed descriptions. Top-twenty overlap measures ranking changes; independent attribute labels would be needed for attribute accuracy.'):

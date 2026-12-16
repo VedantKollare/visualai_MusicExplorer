@@ -5,20 +5,23 @@ import uuid
 from pathlib import Path
 
 import streamlit as st
+from .about import about_tab
 
 from music_genome.explorer import initial_state
 from music_genome.exports import collection_csv, grid_png
 from music_genome.settings import MODELS, AUDIO_ENABLED
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
-from .workspace import collection_controls, query_panel
+from .query_reference import query_reference
+from .workspace import collection_controls, query_panel, result_columns
 
 
 def render(explorer, dataset_status):
     """Tejas entry point; preserve shared query, grid and playback adapters."""
+    about_tab('Foundation models', 'CLAP supports text/audio matching; MERT supports audio matching. Queries use the same frozen features as the library. Scores are cosine similarities, not confidence probabilities.')
     # Retain query state, including when upgrading an already-open session.
     state = {**initial_state(), **st.session_state.get("view", {})}
-    state.update(show_scores=False, tile_controls=True)
+    state.update(show_scores=False, tile_controls=True, render_scale=3)
     st.session_state.view = state
     for key, field in [("ui_model", "model"), ("ui_order", "order"), ("ui_seed", "seed")]:
         st.session_state.setdefault(key, state[field])
@@ -81,13 +84,11 @@ def render(explorer, dataset_status):
 
     # Query inputs and reference playback can collapse together.
     with query_panel("search_bar"):
-        heading, model_column, k_column = st.columns([4, 1, 1])
-        heading.markdown("### Find music")
+        heading, model_column = st.columns([4, 1])
+        heading.markdown("#### Find music")
         with model_column:
             state["model"] = st.selectbox("Embedding model", list(MODELS), index=0,
                                            key="ui_model", on_change=change_model, help='CLAP provides aligned 512-dimensional audio/text vectors. MERT provides 768-dimensional audio vectors from duration-weighted pooling of last-layer frame means.')
-        with k_column:
-            state["k"] = st.selectbox("Matches", [8, 16, 32, 64], index=[8, 16, 32, 64].index(state["k"]), key="match_count", help='Maximum retrieved results retained after metadata filtering. This changes the visible result count, not the query vector or similarity metric.')
         modes = ["Description", "Library song", "Audio file"] if state["model"] == "CLAP" else ["Library song", "Audio file"]
         if not AUDIO_ENABLED:
             modes = ["Library song", "Saved description"] if state["model"] == "CLAP" else ["Library song"]
@@ -115,7 +116,7 @@ def render(explorer, dataset_status):
             elif mode == "Library song":
                 with st.form("library_search", border=False):
                     field, action = st.columns([5, 1], vertical_alignment="bottom")
-                    song_id = pick_song(explorer,"Choose a library song","library_song",container=field)
+                    song_id = pick_song(explorer,"Choose a library song","library_song",container=field,in_form=True)
                     submitted = action.form_submit_button("Find similar", type="primary", width="stretch")
                 if submitted:
                     resolved = explorer.audio_query("Library song", song_id=song_id)
@@ -145,7 +146,11 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            render_query_preview(explorer, state)
+            if state["query"]:
+                with query_reference(explorer, state, "foundation_query", has_visual=False):
+                    st.caption(f"{state['model']} · cosine retrieval")
+            else:
+                render_query_preview(explorer, state)
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
 
@@ -159,7 +164,7 @@ def render(explorer, dataset_status):
         st.error(str(exc))
         st.stop()
 
-    collection, side = st.columns([3, 1], gap="large")
+    collection, side = result_columns("ui_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,), width="stretch")
@@ -223,3 +228,5 @@ def render(explorer, dataset_status):
             st.button("Find neighbours", on_click=query_selected, width="stretch")
             with section("Track details", help='Source identifiers, metadata, licence, excerpt boundaries and content hashes come from the shared manifest.'):
                 st.json(details)
+        else:
+            st.caption("Select a tile to inspect its metadata and use it as a query.")

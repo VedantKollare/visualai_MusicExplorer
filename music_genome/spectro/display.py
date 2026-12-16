@@ -3,11 +3,14 @@
 Colour maps live here only. Descriptors never see these images.
 """
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 from ..grid import TILE
+from ..ui.palette import SEQUENTIAL
+from matplotlib.colors import LinearSegmentedColormap
 from . import transforms
 
 SPECTRUM_BOX = (0, 0, TILE, TILE)
@@ -15,13 +18,9 @@ SPECTRUM_BOX = (0, 0, TILE, TILE)
 
 @lru_cache(maxsize=1)
 def colour_table():
-    """Fixed 256-entry magma table so every tile shares one colour scale."""
-    try:
-        from matplotlib import colormaps
-        return (colormaps["magma"](np.linspace(0, 1, 256))[:, :3] * 255).astype(np.uint8)
-    except ImportError:
-        grey = np.arange(256, dtype=np.uint8)
-        return np.stack([grey] * 3, axis=1)
+    """Fixed 256-entry sequential table so every tile shares one display scale."""
+    colours = LinearSegmentedColormap.from_list('sound_atlas', SEQUENTIAL)
+    return (colours(np.linspace(0, 1, 256))[:, :3] * 255).astype(np.uint8)
 
 
 def colourise(image):
@@ -30,19 +29,32 @@ def colourise(image):
 
 
 def spectrogram_card(track, image, transform, rank=None, score=None, selected=False,
-                     highlighted=False, tile_controls=False):
+                     highlighted=False, tile_controls=False, render_scale=1):
     """Image-only square; the browser adds metadata and playback on hover."""
     if image is None:
-        return Image.new("RGB", (TILE, TILE), "#101824")
-    return colourise(image).resize((TILE, TILE), Image.Resampling.BILINEAR)
+        return Image.new("RGB", (TILE*render_scale, TILE*render_scale), "#101a20")
+    return colourise(image).resize((TILE*render_scale, TILE*render_scale), Image.Resampling.LANCZOS)
 
 
 def card_renderer(transform, images):
     """Adapter with the shared render_grid card signature."""
-    def render(track, rank=None, score=None, selected=False, highlighted=False, tile_controls=False):
+    def render(track, rank=None, score=None, selected=False, highlighted=False, tile_controls=False, render_scale=1):
         image = images.get(track.track_id, (None, None))[0]
-        return spectrogram_card(track, image, transform, rank, score, selected, highlighted, tile_controls)
+        if render_scale > 1 and Path(track.audio_path).is_file():
+            try:
+                image = display_tensor(track.audio_path, Path(track.audio_path).stat().st_mtime_ns, transform)
+            except (ValueError, OSError):
+                pass
+        return spectrogram_card(track, image, transform, rank, score, selected, highlighted, tile_controls, render_scale)
     return render
+
+
+@lru_cache(maxsize=64)
+def display_tensor(path, modified, transform):
+    """Native-resolution display only; never write to descriptor caches."""
+    audio, _ = transforms.load_waveform(path)
+    tensor = transforms.native_transform(audio, transform)
+    return np.rint(np.clip(tensor, 0, 1)*255).astype(np.uint8)
 
 
 def detail_figure(path, transform, title=""):
@@ -55,7 +67,7 @@ def detail_figure(path, transform, title=""):
     figure = Figure(figsize=(7, 3.2), layout="constrained")
     axis = figure.subplots()
     common = {"sr": transforms.SAMPLE_RATE, "hop_length": transforms.HOP, "x_axis": "time", "ax": axis,
-              "cmap": "magma", "vmin": -transforms.TOP_DB, "vmax": 0}
+              "cmap": LinearSegmentedColormap.from_list("sound_atlas", SEQUENTIAL), "vmin": -transforms.TOP_DB, "vmax": 0}
     if transform == "stft":
         mesh = librosa.display.specshow(db, y_axis="linear", **common)
     elif transform == "mel":
@@ -71,7 +83,7 @@ def detail_figure(path, transform, title=""):
     return figure, valid_s
 
 
-def figure_image(figure, dpi=110):
+def figure_image(figure, dpi=170):
     """Rasterise a Matplotlib figure for interfaces that show PIL images."""
     import io
     buffer = io.BytesIO()

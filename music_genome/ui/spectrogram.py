@@ -1,10 +1,12 @@
 """Vedant view: spectrogram descriptors, query pictures and shared grid playback."""
 from music_genome.ui.help import section
+from contextlib import nullcontext
 import tempfile
 import uuid
 from pathlib import Path
 
 import streamlit as st
+from .about import about_tab
 
 from music_genome.explorer import initial_state
 from music_genome.dataset import file_hash
@@ -13,7 +15,8 @@ from music_genome.spectro import descriptors, store, transforms
 from music_genome.spectro.display import colourise, detail_figure, figure_image
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
-from .workspace import collection_controls, query_panel
+from .query_reference import query_reference
+from .workspace import collection_controls, query_panel, result_columns
 
 PREFIX = "sp_"  # every widget key and the session view are namespaced for this prong
 
@@ -48,7 +51,7 @@ def selected_image(explorer, track, transform):
     return colourise(image), seconds
 
 
-def render_query_spectrogram(explorer, query, transform):
+def render_query_spectrogram(explorer, query, transform, embedded=False):
     """Show the active query's numerical spectrogram independently of result selection."""
     if not query:
         return
@@ -62,16 +65,17 @@ def render_query_spectrogram(explorer, query, transform):
     else:
         image, seconds = uploaded_query_image(query["value"], file_hash(query["value"]), transform)
         title = "Uploaded query audio"
-    with section("Query representation", expanded=True, help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing.'), st.container(key=PREFIX + "query_spectrogram"):
+    with (nullcontext() if embedded else section("Query representation", expanded=True, help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing.')), st.container(key=PREFIX + "query_spectrogram"):
         st.markdown("**Query spectrogram**")
-        st.image(colourise(image), width=480, output_format="PNG")
+        st.image(colourise(image), width="stretch", output_format="PNG")
         st.caption(f"{title} · {transforms.LABELS[transform]} · {seconds:.1f} s")
 
 
 def render(explorer, dataset_status):
     """Vedant entry point; reuses the shared Explorer, grid, playback and exports."""
+    about_tab('Spectrogram', 'STFT, Mel and CQT provide different time-frequency views. Descriptors compare numerical tensors, not the display colours; ranking uses the declared spectrogram search policy.')
     state = {**default_view(), **st.session_state.get("spectro_view", {})}
-    state.update(show_scores=False, tile_controls=True)
+    state.update(show_scores=False, tile_controls=True, render_scale=3)
     st.session_state.spectro_view = state
     st.session_state.setdefault(PREFIX + "order", state["order"])
     st.session_state.setdefault(PREFIX + "seed", state["seed"])
@@ -110,8 +114,8 @@ def render(explorer, dataset_status):
 
     # Representation and query inputs sit above the canvas.
     with query_panel(PREFIX + "search_bar"):
-        heading, transform_column, descriptor_column, k_column = st.columns([2.6, 2, 2.2, 1])
-        heading.markdown("### Find music")
+        heading, transform_column, descriptor_column = st.columns([2.6, 2, 2.2])
+        heading.markdown("#### Find music")
         current_t, current_d = store.split(state["model"])
         transform = transform_column.radio("Transform", transforms.TRANSFORMS, horizontal=True,
                                            index=transforms.TRANSFORMS.index(current_t),
@@ -121,8 +125,6 @@ def render(explorer, dataset_status):
                                              index=descriptors.DESCRIPTORS.index(current_d),
                                              format_func=descriptors.LABELS.get, key=PREFIX + "descriptor",
                                              help="HOG pools oriented gradients; LBP pools local binary-pattern histograms. Pixels flattens pooled 32×64 intensities. PCA projects the full 128×256 tensor with a frozen reference model retaining at least 95% variance.")
-        state["k"] = k_column.selectbox("Matches", [8, 16, 32, 64], key=PREFIX + "k",
-                                        index=[8, 16, 32, 64].index(state["k"]) if state["k"] in (8, 16, 32, 64) else 0, help='Maximum retrieved results retained after metadata filtering. This changes the visible result count, not the query vector or similarity metric.')
         state["model"] = f"{transform}_{descriptor}"
 
         # Refuse to show anything from a missing or stale cache.
@@ -143,7 +145,7 @@ def render(explorer, dataset_status):
             if mode == "Library song":
                 with st.form(PREFIX + "library_form", border=False):
                     field, action = st.columns([5, 1], vertical_alignment="bottom")
-                    song_id = pick_song(explorer,"Choose a library song",PREFIX + "library_song",container=field)
+                    song_id = pick_song(explorer,"Choose a library song",PREFIX + "library_song",container=field,in_form=True)
                     submitted = action.form_submit_button("Find similar", type="primary", width="stretch")
                 if submitted:
                     resolved = explorer.audio_query("Library song", song_id=song_id)
@@ -175,8 +177,11 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            render_query_preview(explorer, state, key=PREFIX + "query_preview")
-            render_query_spectrogram(explorer, state["query"], transform)
+            if state["query"]:
+                with query_reference(explorer, state, "sp_query"):
+                    render_query_spectrogram(explorer, state["query"], transform, embedded=True)
+            else:
+                render_query_preview(explorer, state, key=PREFIX + "query_preview")
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
         query = state["query"]
@@ -191,7 +196,7 @@ def render(explorer, dataset_status):
         st.error(str(exc))
         return
 
-    collection, side = st.columns([3, 1], gap="large")
+    collection, side = result_columns("sp_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,),
@@ -271,3 +276,5 @@ def render(explorer, dataset_status):
             st.button("Find similar spectrograms", on_click=query_selected, width="stretch", key=PREFIX + "find")
             with section("Track details", help='Source identifiers, metadata, licence, excerpt boundaries and content hashes come from the shared manifest.'):
                 st.json({**details, "active_model": store.label(state["model"])})
+        else:
+            st.caption("Select a tile to inspect its metadata and use it as a query.")

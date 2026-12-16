@@ -1,3 +1,4 @@
+from music_genome.ui import palette
 """Aligned comparison plots for the saved stability measurements."""
 import altair as alt
 
@@ -33,13 +34,13 @@ def metric_panels(frame, per_edit=False):
         bars = base.mark_bar(size=14, cornerRadiusEnd=3).encode(
             x=alt.X(field + ":Q", title="Fraction (%)", scale=alt.Scale(domain=[0, 1.17]),
                     axis=alt.Axis(format=".0%", values=[0, .25, .5, .75, 1])),
-            color=alt.value("#65c5ac" if field == "changed_precision" else "#6eb6df"))
+            color=alt.value("#a6d4b8" if field == "changed_precision" else "#91b8c8"))
         values = base.mark_text(align="left", dx=5, fontSize=11).encode(
             x=alt.datum(1.035), text=alt.Text(field + ":Q", format=".1%"), color=alt.value("#dce4ef"))
         chart = bars + values
         if field == "changed_precision":
             # A gold tick gives the clean baseline beside each edited result.
-            baseline = base.mark_tick(color="#f2c879", thickness=3, size=22).encode(x="clean_precision:Q")
+            baseline = base.mark_tick(color="#ddc49a", thickness=3, size=22).encode(x="clean_precision:Q")
             chart = bars + baseline + values
         chart = chart.properties(height=alt.Step(32),
             autosize=alt.AutoSizeParams(type="fit-x", contains="padding")).configure_view(stroke=None)
@@ -56,7 +57,7 @@ def precision_change(frame):
     base = alt.Chart(frame).encode(y=alt.Y("Representation:N", sort=frame.Representation.tolist(), title=None))
     bars = base.mark_bar(size=12).encode(
         x=alt.X("change_pp:Q", title="Edited − clean genre precision@10 (percentage points)"),
-        color=alt.condition(alt.datum.change_pp < 0, alt.value("#e59585"), alt.value("#65c5ac")),
+        color=alt.condition(alt.datum.change_pp < 0, alt.value("#e59585"), alt.value("#a6d4b8")),
         tooltip=["Representation:N", alt.Tooltip("change_pp:Q", format="+.2f"),
                  alt.Tooltip("low:Q", title="95% lower", format="+.2f"),
                  alt.Tooltip("high:Q", title="95% upper", format="+.2f")])
@@ -77,8 +78,7 @@ def edit_comparison(frame):
     ]):
         percent = field != "change_pp"
         limit = max(1, frame.change_pp.abs().max())
-        scale = alt.Scale(domain=[0, 1], scheme="blues") if percent else alt.Scale(
-            domain=[-limit, limit], scheme="redblue", domainMid=0)
+        scale = palette.sequential() if percent else palette.diverging((-limit, limit))
         chart = alt.Chart(frame).mark_rect().encode(
             y=alt.Y("Representation:N", title=None, sort=order,
                     axis=alt.Axis(labels=index == 0, ticks=False, labelLimit=190)),

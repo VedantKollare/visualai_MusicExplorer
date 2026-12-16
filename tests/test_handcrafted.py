@@ -220,3 +220,21 @@ def test_query_fingerprint_stays_with_query_and_reset_clears_controls(feature_st
     assert app.session_state["hc_view"]["weights"]["rhythm"] == 1
     assert "**Query fingerprint**" not in [item.value for item in app.markdown]
     st.cache_resource.clear()
+
+
+def test_interactive_fingerprint_preserves_unclipped_values_and_imputation():
+    from music_genome.ui.handcrafted_visuals import fingerprint_rows
+    values = np.zeros(len(hc.FEATURE_NAMES))
+    raw = np.ones(len(values))
+    missing = np.zeros(len(values), dtype=bool)
+    values[0], raw[0] = 7.5, 210.
+    raw[1], missing[1] = np.nan, True
+    frame = fingerprint_rows(values, raw, missing).set_index('Descriptor')
+    tempo = frame.loc['rhythm.tempo_bpm']
+    assert tempo['Standardized value'] == 7.5 and tempo['Colour'] == 3
+    assert tempo['Raw value'] == 210 and tempo['Unit'] == 'BPM'
+    onset = frame.loc['rhythm.onset_rate']
+    assert onset['Status'] == 'Median-imputed' and np.isnan(onset['Raw value'])
+    assert set(frame.index) == set(hc.FEATURE_NAMES)
+    for _, group in frame.groupby('Group'):
+        assert group.Start.min() == 0 and group.End.max() == 1

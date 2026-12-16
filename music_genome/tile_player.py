@@ -43,10 +43,10 @@ def render_playback_guard():
         "epoch": st.session_state.setdefault("_playback_epoch", uuid.uuid4().hex)})
 
 
-def render_query_preview(explorer, state, key="music_query_preview"):
+def render_query_preview(explorer, state, key="music_query_preview", compact=False):
     """Keep one private excerpt per session and leave the active query unchanged."""
     preview = explorer.query_preview(state["query"])
-    data = {"preview": None, "epoch": st.session_state.setdefault("_playback_epoch", uuid.uuid4().hex)}
+    data = {"preview": None, "compact": compact, "epoch": st.session_state.setdefault("_playback_epoch", uuid.uuid4().hex)}
     if preview:
         identity = (preview.track_id, Path(preview.audio_path).stat().st_mtime_ns, preview.duration)
         if st.session_state.get("_query_preview_identity") != identity:
@@ -80,9 +80,9 @@ def canvas_data(grid, lookup, selected_id, resolve_audio=audio_url):
         track = lookup[track_id]
         tiles.append({"track_id": track_id, "title": track.label, "artist": track.artist,
                       "audio_url": resolve_audio(track), "duration": track.excerpt_duration_s,
-                      "left": (GAP + col * PITCH) / grid.image.width * 100,
-                      "top": (GAP + row * PITCH) / grid.image.height * 100,
-                      "width": TILE / grid.image.width * 100, "height": TILE / grid.image.height * 100})
+                      "left": (GAP + col * PITCH) * grid.render_scale / grid.image.width * 100,
+                      "top": (GAP + row * PITCH) * grid.render_scale / grid.image.height * 100,
+                      "width": TILE * grid.render_scale / grid.image.width * 100, "height": TILE * grid.render_scale / grid.image.height * 100})
     return {"image": "data:image/png;base64," + base64.b64encode(grid_png(grid)).decode(),
             "width": grid.image.width, "height": grid.image.height,
             "tiles": tiles, "selected_id": selected_id}

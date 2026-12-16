@@ -14,7 +14,7 @@ def create_app():
         explorer = Explorer()
     except ValueError as exc:
         with gr.Blocks(analytics_enabled=False) as empty:
-            gr.Markdown(f"# Music Genome\n{exc}")
+            gr.Markdown(f"# Sound Atlas\n{exc}")
         return empty
 
     def present(state):
@@ -106,9 +106,9 @@ def create_app():
     def query_selected(state):
         return query("example", state["selected_id"], state)
 
-    with gr.Blocks(title="Music Genome", theme=gr.themes.Soft(), analytics_enabled=False) as demo:
+    with gr.Blocks(title="Sound Atlas", theme=gr.themes.Soft(), analytics_enabled=False) as demo:
         state = gr.State(initial_state())
-        gr.Markdown("# Music Genome\nTejas · learned music similarity · select a square to inspect and listen")
+        gr.Markdown("# Sound Atlas\nTejas · learned music similarity · select a square to inspect and listen")
         with gr.Row():
             with gr.Column(scale=1):
                 model = gr.Dropdown(list(MODELS), value="CLAP", label="Embedding model")

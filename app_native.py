@@ -139,7 +139,7 @@ if __name__ == "__main__":
         raise SystemExit(str(exc)) from exc
     with tempfile.TemporaryDirectory(prefix="music-genome-") as uploads:
         server = HTTPServer(("127.0.0.1", args.port), make_handler(explorer, uploads))
-        print(f"Music Genome: http://127.0.0.1:{args.port} — Ctrl+C to stop", flush=True)
+        print(f"Sound Atlas: http://127.0.0.1:{args.port} — Ctrl+C to stop", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

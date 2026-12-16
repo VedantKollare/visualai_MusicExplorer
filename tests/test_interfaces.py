@@ -69,12 +69,12 @@ def test_streamlit_canvas_query_layout_and_reset(tracks, monkeypatch):
     assert not app.exception
     assert app.session_state["view"]["order"] == "Similarity"
     assert app.session_state["view"]["selected_id"] == tracks[0].track_id
-    assert len(app.dataframe[0].value) == 8
+    assert len(app.dataframe[0].value) == app.session_state["view"]["page_size"]
     app.text_input(key="ui_filter").set_value("no matching song 7654321").run()
     assert app.session_state["view"]["metadata_filter"] == "no matching song 7654321"
     app.text_input(key="ui_filter").set_value("").run()
     assert app.session_state["view"]["metadata_filter"] == ""
-    assert len(app.dataframe[0].value) == 8
+    assert len(app.dataframe[0].value) == app.session_state["view"]["page_size"]
     next(box for box in app.selectbox if box.label == "Grid traversal").select("Hilbert").run()
     assert not app.exception
     assert app.session_state["view"]["query"]["value"] == tracks[0].track_id

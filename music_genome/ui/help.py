@@ -38,8 +38,9 @@ METRICS = {
 def section(label, *, help, expanded=False, explain=False, **kwargs):
     """Keep drawer headers plain; optionally explain the study inside the drawer."""
     with st.expander(label, expanded=expanded, **kwargs):
-        if explain:
-            st.markdown('Purpose and method', help=help)
+        if explain or st.session_state.get('main_tab') == 'Analysis':
+            with st.popover('Method and scope', icon=':material/info:'):
+                st.write(help)
         yield
 
 
@@ -47,4 +48,4 @@ def metric_help(*names):
     """Place a question-mark definition next to each metric above a graph."""
     with st.container(horizontal=True, gap='medium'):
         for name in names:
-            st.markdown(name, help=METRICS[name])
+            st.caption(name, help=METRICS[name])

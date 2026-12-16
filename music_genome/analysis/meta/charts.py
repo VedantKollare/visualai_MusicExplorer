@@ -1,3 +1,4 @@
+from music_genome.ui import palette
 """Native heatmaps from the exact saved meta-analysis measurements."""
 import altair as alt
 import pandas as pd
@@ -33,7 +34,7 @@ def attribute_cells(report):
 
 def heatmap(frame, title, row_order, column_order, signed=False):
     """Share fixed metric scales and expose exact values and intervals on hover."""
-    scale = alt.Scale(domain=[-1, 1], scheme='redblue') if signed else alt.Scale(domain=[0, 1], scheme='blues')
+    scale = palette.diverging() if signed else palette.sequential()
     metric = 'Spearman correlation' if signed else 'Top-10 Jaccard overlap'
     base = alt.Chart(frame).encode(
         x=alt.X('Column:N', title='Musical attribute' if title=='Musical attributes' else 'Compared representation',
@@ -46,10 +47,10 @@ def heatmap(frame, title, row_order, column_order, signed=False):
     cells = base.mark_rect().encode(color=alt.Color('Value:Q', title=metric, scale=scale,
                                                   legend=alt.Legend(orient='bottom')))
     labels = base.mark_text(fontSize=11).encode(text=alt.Text('Value:Q', format='.2f'),
-        color=alt.condition('abs(datum.Value) > 0.6', alt.value('white'), alt.value('#142133')))
+        color=alt.condition('abs(datum.Value) > 0.6' if signed else 'datum.Value > 0.43', alt.value('#07100c'), alt.value('#ffffff')))
     # Fit width only so axes and legends cannot consume the categorical row height.
     return (cells + labels).properties(
-        height=alt.Step(48), title=title,
+        background='transparent', height=alt.Step(40),
         autosize=alt.AutoSizeParams(type='fit-x', contains='padding'))
 
 
@@ -89,7 +90,7 @@ def interval_comparison(frame, baseline, title):
                 axis=alt.Axis(labelLimit=390, labelPadding=10)),
         color=alt.Color('Method:N', title=None,
             scale=alt.Scale(domain=['Single representation', 'Joined vectors', 'Rank fusion'],
-                            range=['#9eacbb', '#6eb6df', '#e49d68']),
+                            range=['#9eacbb', '#91b8c8', '#d99984']),
             legend=alt.Legend(orient='bottom')),
         tooltip=['Comparison:N', 'Method:N', alt.Tooltip('Mean:Q', title='Genre precision@10', format='.4f'),
                  alt.Tooltip('Lower:Q', title='95% lower', format='.4f'),
@@ -106,5 +107,5 @@ def interval_comparison(frame, baseline, title):
         color='#9eacbb', strokeDash=[6, 4]).encode(
         x='Chance:Q', tooltip=[alt.Tooltip('Chance:Q', title='Random baseline', format='.4f')])
     return (chance + interval + lower + upper + points + values).properties(
-        title=title, height=alt.Step(44),
+        background='transparent', height=alt.Step(34),
         autosize=alt.AutoSizeParams(type='fit-x', contains='padding'))

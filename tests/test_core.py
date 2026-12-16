@@ -155,3 +155,18 @@ def test_query_survives_layout_and_metadata_filter_changes(tracks):
     state["metadata_filter"] = "not present"
     assert explorer.build(state)[0].total == 0
 
+
+
+def test_high_resolution_grid_preserves_layout_and_hit_mapping(tracks):
+    from music_genome.grid import render_grid, GAP, PITCH, TILE
+    from music_genome.tile_player import canvas_data
+    for layout in ['Raster', 'Hilbert', 'Spiral outward']:
+        normal = render_grid(tracks, [t.track_id for t in tracks], columns=4, layout=layout)
+        sharp = render_grid(tracks, [t.track_id for t in tracks], columns=4, layout=layout, render_scale=3)
+        assert sharp.cells == normal.cells
+        assert sharp.image.size == tuple(3*v for v in normal.image.size)
+        for (row, col), track_id in sharp.cells.items():
+            assert sharp.track_at(3*(GAP+col*PITCH+TILE/2), 3*(GAP+row*PITCH+TILE/2)) == track_id
+        a=canvas_data(normal,{t.track_id:t for t in tracks},None,resolve_audio=lambda t:None)
+        b=canvas_data(sharp,{t.track_id:t for t in tracks},None,resolve_audio=lambda t:None)
+        assert a['tiles']==b['tiles']

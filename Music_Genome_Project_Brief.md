@@ -368,3 +368,7 @@ Rename Embedding EDA to Analysis and provide lazy CLAP, MERT, Representation com
 ### Foundation analysis refinement
 
 Nest CLAP/MERT within Foundation models in Analysis, with representation comparison last. Remove the MERT language tab; add explicit axes and technical, accessible metric help explaining the question, computation, interpretation and scope. Extend CLAP with controlled attribute contrasts, negation/composition stress tests and text-direction retrieval. Both models support a paired mean-centering study and listening bridges along interpolated vectors. Preserve source audio and distinguish retrieved/crossfaded playback from embedding decoding or new synthesis.
+
+### Compact query and navigation updates
+
+The application is now named **Sound Atlas**; existing package names, cache paths and track IDs remain the shared data contract. Query playback, metadata and representation share one reference panel. A single **Songs shown** control governs query result count and browsing page size. All library pickers offer random selection within their eligible IDs. Navigation accepts 2–4 ordered waypoints and offers random two-song pairs from any, the same, or different primary genres. Guided/random crossfade previews precede similarity inspection; random refresh sits next to playback. Analysis captions summarize measured outcomes in restrained language and distinguish descriptive results from generalization claims.

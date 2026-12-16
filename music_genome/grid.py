@@ -12,7 +12,7 @@ from .settings import LAYOUTS, ORDERS
 TILE = 208
 GAP = 8
 PITCH = TILE + GAP
-BACKGROUND = "#101824"
+BACKGROUND = "#101a20"
 
 
 def ordered_ids(ids, order="Original", seed=42, matches=None):
@@ -90,22 +90,28 @@ def font(size):
     return ImageFont.load_default(size=size)
 
 
-def metadata_card(track, rank=None, score=None, selected=False, highlighted=False, tile_controls=False):
-    """Show supplied metadata without inventing cover art or missing fields."""
-    image = Image.new("RGB", (TILE, TILE), "#1c2b3d")
+def metadata_card(track, rank=None, score=None, selected=False, highlighted=False, tile_controls=False, render_scale=1):
+    """Draw text at native display resolution rather than enlarging a small bitmap."""
+    scale = int(render_scale)
+    size = TILE * scale
+    image = Image.new('RGB', (size, size), '#1b2b32')
     draw = ImageDraw.Draw(image)
-    colour = "#71e2c0" if selected else "#e5b66a" if highlighted else "#34465d"
-    draw.rounded_rectangle((1, 1, TILE - 2, TILE - 2), radius=12, outline=colour, width=3)
+    def xy(box):
+        return tuple(int(v * scale) for v in box)
+    colour = '#a6d4b8' if selected else '#ddc49a' if highlighted else '#34484d'
+    draw.rounded_rectangle(xy((1, 1, TILE-2, TILE-2)), radius=12*scale, outline=colour,
+                           width=(2 if selected or highlighted else 1)*scale)
+    draw.line(xy((14, 13, 42, 13)), fill='#a6d4b8', width=2*scale)
     title = textwrap.wrap(track.label, width=20)[:3]
-    draw.multiline_text((14, 22), "\n".join(title), font=font(16), fill="#ffffff", spacing=3)
-    draw.text((14, 107), (track.artist or "Artist unavailable")[:25], font=font(12), fill="#c0cede")
-    tags = ", ".join((track.genre_tags or ()) + (track.instrument_tags or ()) + (track.mood_tags or ())) or "Tags unavailable"
-    draw.multiline_text((14, 129), "\n".join(textwrap.wrap(tags, 28)[:2]), font=font(11), fill="#c0cede")
-    footer = f"{track.excerpt_duration_s:.0f}s excerpt"
+    draw.multiline_text(xy((14, 23)), '\n'.join(title), font=font(16*scale), fill='#eeeae1', spacing=3*scale)
+    draw.text(xy((14, 107)), (track.artist or 'Artist unavailable')[:25], font=font(12*scale), fill='#b5c4c2')
+    tags = ', '.join((track.genre_tags or ()) + (track.instrument_tags or ()) + (track.mood_tags or ())) or 'Tags unavailable'
+    draw.multiline_text(xy((14, 129)), '\n'.join(textwrap.wrap(tags, 28)[:2]), font=font(11*scale), fill='#b5c4c2')
+    footer = f'{track.excerpt_duration_s:.0f}s excerpt'
     if rank is not None:
-        footer += f"  |  #{rank}  {score:.3f}"
+        footer += f'  |  #{rank}  {score:.3f}'
     if not tile_controls:
-        draw.text((14, 180), footer, font=font(11), fill="#e5b66a")
+        draw.text(xy((14, 180)), footer, font=font(11*scale), fill='#ddc49a')
     return image
 
 
@@ -116,10 +122,12 @@ class GridPage:
     page: int
     pages: int
     total: int
+    render_scale: int = 1
 
     def track_at(self, x, y):
         """Ignore gaps, empty cells and clicks outside the canvas."""
-        if x < GAP or y < GAP or x >= self.image.width or y >= self.image.height:
+        x, y = x / self.render_scale, y / self.render_scale
+        if x < GAP or y < GAP or x >= self.image.width / self.render_scale or y >= self.image.height / self.render_scale:
             return None
         col, row = int((x - GAP) // PITCH), int((y - GAP) // PITCH)
         if (x - GAP) % PITCH >= TILE or (y - GAP) % PITCH >= TILE:
@@ -129,38 +137,41 @@ class GridPage:
 
 def render_grid(tracks, ids, columns=4, layout="Raster", page=1, page_size=16,
                 selected_id=None, matches=None, show_path=False, show_scores=True, tile_controls=False,
-                card=None):
+                card=None, render_scale=1):
     """All orderings and interfaces use this renderer and its click map.
 
     `card` lets a prong supply its own square tile (same signature as metadata_card).
     """
     card = card or metadata_card
+    if render_scale not in (1, 2, 3):
+        raise ValueError('Use display scale 1, 2 or 3.')
     if not 1 <= columns <= 8 or not 1 <= page_size <= 64:
         raise ValueError("Use 1–8 columns and 1–64 tracks per page.")
     pages = max(1, math.ceil(len(ids) / page_size))
     page = max(1, min(int(page), pages))
     visible = ids[(page - 1) * page_size:page * page_size]
     rows = max(1, math.ceil(len(visible) / columns))
-    canvas = Image.new("RGB", (columns * PITCH + GAP, rows * PITCH + GAP), BACKGROUND)
+    canvas = Image.new("RGB", ((columns * PITCH + GAP)*render_scale, (rows * PITCH + GAP)*render_scale), BACKGROUND)
     lookup = {track.track_id: track for track in tracks}
     ranks = {track_id: (i + 1, score) for i, (track_id, score) in enumerate(matches or [])}
     cells = {}
     for track_id, (row, col) in zip(visible, scanning_cells(len(visible), columns, layout)):
         rank_value, score = ranks.get(track_id, (None, None))
+        options = {'render_scale': render_scale} if render_scale > 1 else {}
         tile = card(lookup[track_id], rank_value if show_scores else None, score,
-                    track_id == selected_id, track_id in ranks, tile_controls=tile_controls)
-        canvas.paste(tile, (GAP + col * PITCH, GAP + row * PITCH))
+                    track_id == selected_id, track_id in ranks, tile_controls=tile_controls, **options)
+        canvas.paste(tile, ((GAP + col * PITCH)*render_scale, (GAP + row * PITCH)*render_scale))
         cells[row, col] = track_id
     if show_path and cells:
         # Trace the placement sequence in the cards' free space; keep hit testing unchanged.
         draw = ImageDraw.Draw(canvas)
-        points = [(GAP + col * PITCH + TILE - 18, GAP + row * PITCH + 88) for row, col in cells]
+        points = [((GAP + col * PITCH + TILE - 18)*render_scale, (GAP + row * PITCH + 88)*render_scale) for row, col in cells]
         if len(points) > 1:
-            draw.line(points, fill="#e5b66a", width=2)
+            draw.line(points, fill="#ddc49a", width=2*render_scale)
         for index, (x, y) in enumerate(points, 1):
-            draw.ellipse((x - 12, y - 12, x + 12, y + 12), fill="#101824", outline="#e5b66a")
-            draw.text((x, y), str(index), fill="#ffffff", font=font(10), anchor="mm")
+            draw.ellipse((x - 12*render_scale, y - 12*render_scale, x + 12*render_scale, y + 12*render_scale), fill="#101a20", outline="#ddc49a")
+            draw.text((x, y), str(index), fill="#ffffff", font=font(10*render_scale), anchor="mm")
     if not visible:
         ImageDraw.Draw(canvas).text((20, 35), "No tracks match the metadata filter.", fill="white", font=font(16))
-    return GridPage(canvas, cells, page, pages, len(ids))
+    return GridPage(canvas, cells, page, pages, len(ids), render_scale)
 

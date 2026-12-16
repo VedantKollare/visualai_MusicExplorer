@@ -1,4 +1,4 @@
-export default function({parentElement,data}) {
+export default function({parentElement,data,setTriggerValue}) {
   const root=parentElement.querySelector('.crossfade-player');
   // Reuse the audio element across rerenders so pause/seek state survives.
   const previous=root.querySelector('audio');
@@ -25,7 +25,14 @@ export default function({parentElement,data}) {
     timeline.append(button); return button;
   });
   timeline.append(cursor);
-  root.replaceChildren(heading,audio,now,timeline,status);
+  const controls=document.createElement('div'); controls.className='crossfade-controls';
+  controls.append(audio);
+  if(data.refresh) {
+    const refresh=document.createElement('button'); refresh.textContent='Refresh random songs';
+    refresh.className='crossfade-refresh'; refresh.onclick=()=>{audio.pause();setTriggerValue('refresh',Date.now());};
+    controls.append(refresh);
+  }
+  root.replaceChildren(heading,controls,now,timeline,status);
   let frame=null, signature='';
   const cards=new Map();
   function update() {

@@ -8,10 +8,10 @@ import streamlit as st
 from music_genome import handcrafted as hc
 from music_genome import handcrafted_eda as eda
 
-NAMES = {"rhythm": "Rhythm (beat, tempo)", "harmony": "Harmony (chords, key)", "timbre": "Timbre (sound colour)",
-         "dynamics": "Loudness", "texture": "Texture (busy vs smooth)", "repetition": "Repetition"}
-GREY, BLUE, GREEN, RED = "#8a94a6", "#4c9be8", "#3fb68b", "#e5675f"
-FAMILY_COLOURS = {"AI model (Tejas)": "#a78bfa", "Handcrafted (Aryan)": BLUE, "Spectrogram (Vedant)": "#f2a65a"}
+NAMES = {"rhythm": "Rhythm (beat, tempo)", "harmony": "Harmony (pitch-class energy)", "timbre": "Timbre (sound colour)",
+         "dynamics": "Dynamics (RMS level)", "texture": "Texture (contrast, zero crossings)", "repetition": "Local repetition"}
+GREY, BLUE, GREEN, RED = "#8a94a6", "#91b8c8", "#a6d4b8", "#d99984"
+FAMILY_COLOURS = {"AI model (Tejas)": "#b6a7cb", "Handcrafted (Aryan)": BLUE, "Spectrogram (Vedant)": "#ddc49a"}
 
 
 def _store(explorer):
@@ -36,7 +36,7 @@ def render(explorer):
     except ValueError as exc:
         st.info(f"{exc}\n\nThen restart the app.")
         return
-    st.subheader("Handcrafted features: what makes songs sound alike?", help="Seeded sample of at most 1,500 labelled songs. Leave-one-out genre precision@k uses calibrated group RMS distances from the shared handcrafted preprocessing. This is descriptive evaluation of source genre tags, not a held-out predictive test.")
+    st.subheader("Which descriptor groups retrieve the same genre?", help="Seeded sample of at most 1,500 labelled songs. Leave-one-out genre precision@k uses calibrated group RMS distances from the shared handcrafted preprocessing. This is descriptive evaluation of source genre tags, not a held-out predictive test.")
     all_labels = eda.primary_genres(explorer.tracks, store.ids)
     keep = eda.labelled(all_labels)
     if keep.sum() < 4 or len(set(all_labels[keep])) < 2:
@@ -49,37 +49,39 @@ def render(explorer):
     chance = eda.chance_precision(labels)
     best = max(parts, key=lambda r: r["alone"])
 
-    st.write(f"Every song is described by six musical ingredients. For each song we look at its **{k} most similar "
-             f"songs** and count how many are the **same genre**. Higher = the ingredient is better at grouping music.")
-    a, b, c = st.columns(3)
-    a.metric("Random guess", f"{chance:.0%}", help=METRICS["Random baseline"])
-    b.metric("All ingredients", f"{together:.0%}", f"{together / chance:.1f}× better than random", delta_color="off", help=METRICS["Genre precision@k"])
-    c.metric("Best single ingredient", NAMES[best["group"]].split(" (")[0], f"{best['alone']:.0%}", delta_color="off", help=METRICS["Genre precision@k"])
-
+    st.write(f"Every song is described by six descriptor groups. For each song we look at its **{k} most similar "
+             f"songs** and count how many are the **same genre**. Higher values mean more same-genre neighbours under this evaluation.")
+    with st.container(border=True):
+        st.markdown('**Same evaluation, three reference points**')
+        a, b, c = st.columns(3)
+        a.metric('Random retrieval', f'{chance:.1%}', help=METRICS['Random baseline'])
+        b.metric('All six groups', f'{together:.1%}', help=METRICS['Genre precision@k'])
+        c.metric('Best group alone', f"{best['alone']:.1%}", help=METRICS['Genre precision@k'])
+        st.caption(f"Best individual group: {NAMES[best['group']].split(' (')[0]}. All groups use the same {len(rows):,} songs and {k} neighbours. These scores describe genre retrieval, not a probability of musical similarity.")
     ceiling = eda.best_possible(labels, k)
     if ceiling < 0.999:
         st.caption(f"With only a few songs per genre, the best possible score here is {ceiling:.0%}.")
 
     with section('Individual descriptor groups', expanded=True, help='Enable one descriptor group at a time and compute the fraction of nearest other songs sharing the query genre, averaged across a fixed sample.'):
-        st.subheader("Each ingredient on its own", help="Enable exactly one descriptor group at a time. Precision@k is the fraction of nearest songs sharing the query’s primary genre, excluding itself. The random baseline accounts for genre counts.")
+        st.subheader("Each descriptor group on its own", help="Enable exactly one descriptor group at a time. Precision@k is the fraction of nearest songs sharing the query’s primary genre, excluding itself. The random baseline accounts for genre counts.")
         frame = pd.DataFrame([{"name": NAMES[r["group"]], "score": r["alone"], "colour": BLUE} for r in parts] +
-                             [{"name": "All ingredients", "score": together, "colour": GREEN},
+                             [{"name": "All groups", "score": together, "colour": GREEN},
                               {"name": "Random guess", "score": chance, "colour": GREY}])
         metric_help('Genre precision@k', 'Random baseline')
         st.altair_chart(alt.Chart(frame).mark_bar(cornerRadiusEnd=4).encode(
-            x=alt.X("score:Q", title=f"Same-genre songs among the {k} most similar", axis=alt.Axis(format="%")),
+            x=alt.X("score:Q", title=f"Same-genre songs among the {k} most similar", axis=alt.Axis(format="%", tickCount=6)),
             y=alt.Y("name:N", sort="-x", title="Audio descriptor group", axis=alt.Axis(labelLimit=240)), color=alt.Color("colour:N", scale=None),
             tooltip=["name", alt.Tooltip("score:Q", format=".0%")]), width="stretch")
 
     with section('Descriptor ablation', expanded=True, help='Remove one group, renormalize the remaining group weights and compare genre precision with the all-group baseline.'):
-        st.subheader("Take one ingredient away (ablation)", help="Remove one descriptor group, re-normalise remaining equal group weights, and recompute precision@k. Negative change means the removed group helped. No representation is retrained.")
+        st.subheader("Remove one descriptor group (ablation)", help="Remove one descriptor group, re-normalise remaining equal group weights, and recompute precision@k. Negative change means the removed group helped. No representation is retrained.")
         st.caption("If results get worse without an ingredient, it was helping. If they get better, it was adding noise.")
         frame = pd.DataFrame([{"name": NAMES[r["group"]], "change": r["removed_change"],
                                "effect": "Helping" if r["removed_change"] < 0 else "Adds noise"}
                               for r in parts])
         metric_help('Ablation change')
         st.altair_chart(alt.Chart(frame).mark_bar(cornerRadiusEnd=4).encode(
-            x=alt.X("change:Q", title="Change in score when removed", axis=alt.Axis(format="+%")),
+            x=alt.X("change:Q", title="Change in score when removed", axis=alt.Axis(format="+%", tickCount=6)),
             y=alt.Y("name:N", sort="x", title="Removed descriptor group", axis=alt.Axis(labelLimit=240)),
             color=alt.Color("effect:N", title=None, legend=alt.Legend(orient="bottom"),
                             scale=alt.Scale(domain=["Helping", "Adds noise"], range=[GREEN, RED])),
@@ -87,6 +89,7 @@ def render(explorer):
 
         helping = [NAMES[r["group"]].split(" (")[0] for r in sorted(parts, key=lambda r: r["removed_change"]) if r["removed_change"] < 0]
         noisy = [NAMES[r["group"]].split(" (")[0] for r in parts if r["removed_change"] > 0]
+        st.caption(f"Removing {', '.join(helping).lower() or 'none of the groups'} lowers precision in this sample. This indicates useful information under the current weighting, rather than a causal musical effect.")
         if len(rows) < 200:
             st.warning(f"Only {len(rows)} songs are loaded, so these numbers can change a lot with more data.")
 
@@ -102,6 +105,8 @@ def render(explorer):
         st.altair_chart(base.mark_boxplot(extent="min-max", opacity=.35, color=BLUE) +
                         base.mark_circle(size=45, opacity=.9, color=BLUE).encode(tooltip=["song", "genre", alt.Tooltip("value:Q", format=".3g")]),
                         width="stretch")
+        medians = frame.groupby('genre')['value'].median()
+        st.caption(f"Median {label.lower()} ranges from {medians.min():.3g} to {medians.max():.3g} across genres. Within-genre spread and overlap limit how well this attribute alone separates them.")
         st.caption("Each dot is a song; the box shows the middle half of each genre. Genres are sorted by their typical value.")
 
     with section("How is this measured?", help='The handcrafted study uses frozen descriptors and calibrated group distances on the same seeded sample. Neighbour precision excludes the query song.'):

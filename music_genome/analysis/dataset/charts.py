@@ -1,8 +1,9 @@
+from music_genome.ui import palette
 """Small native charts for catalogue composition and cached acoustic measurements."""
 import math
 import altair as alt
 
-BLUE, GREEN, GOLD = '#6eb6df', '#71c7b3', '#f2c879'
+BLUE, GREEN, GOLD = '#91b8c8', '#a6d4b8', '#ddc49a'
 
 
 def bars(frame, label, value, title, percent=False, order=None):
@@ -42,10 +43,10 @@ def heatmap(frame, percent=True, extra=(), columns=None, exclude_diagonal=False)
         y=alt.Y('Row:N', title=None),
         tooltip=['Row:N', 'Column:N', alt.Tooltip('Value:Q', format='.1%' if percent else '.3f'), *extra])
     cells = base.mark_rect().encode(color=alt.Color('Value:Q', title='Share' if percent else 'Spearman correlation',
-        scale=alt.Scale(domain=[0, upper], scheme='blues') if percent else alt.Scale(domain=[-1, 1], scheme='redblue'),
+        scale=palette.sequential((0, upper)) if percent else palette.diverging(),
         legend=alt.Legend(orient='bottom', format='.0%' if percent else '.1f')))
     labels = base.mark_text(fontSize=11).encode(text=alt.Text('Value:Q', format='.1%' if percent else '.2f'),
-        color=alt.condition(f'abs(datum.Value) > {upper * .6}', alt.value('white'), alt.value('#142133')))
+        color=alt.condition(f'abs(datum.Value) > {upper * (.43 if percent else .6)}', alt.value('#07100c'), alt.value('#ffffff')))
     return (cells + labels).properties(height=alt.Step(34),
         autosize=alt.AutoSizeParams(type='fit-x', contains='padding')).configure_view(stroke=None)
 
