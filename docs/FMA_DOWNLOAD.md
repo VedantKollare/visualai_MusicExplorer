@@ -44,7 +44,7 @@ FMA's [documented errata](https://github.com/mdeff/fma/wiki) include empty and s
 
 Genre tags come from the source. Instrument and mood labels are unknown (`null`), and unsupported filters should be unavailable. Preserve titles, artists, albums and track-specific licence strings. FMA metadata is CC BY 4.0; audio is distributed under artist-selected licences. [Official FMA source and terms](https://github.com/mdeff/fma).
 
-## Person 1 features and UI
+## Tejas features and UI
 
 These steps require the full project dependencies and the two pinned model checkpoints in the shared local Hugging Face cache. The FMA runner uses offline model loading; downloading data does not acquire model weights.
 
@@ -59,7 +59,7 @@ CPU is the portable default. Use `--device mps` or `--device cuda` on supported 
 
 Open [Streamlit on port 8502](http://127.0.0.1:8502). Stop the pilot server before starting the full catalog on that port. Stop with Ctrl+C; otherwise identify its PID with `lsof -nP -iTCP:8502 -sTCP:LISTEN` and run `kill -TERM <PID>`. Native and Gradio use the same corpus through `scripts/fma.py native` and `scripts/fma.py gradio`.
 
-All collaborators must preserve the modular pipeline in [COLLABORATOR_NOTES.md](../COLLABORATOR_NOTES.md). Reuse the shared manifest, preprocessing, ranking, ordering, traversal, click map and playback functions. Each ordering method must use the same cohesive functions. Person 3's thumbnail must be the spectrogram itself; Person 1 keeps square metadata tiles. Each student implements and submits their own prong.
+All collaborators must preserve the modular pipeline in [COLLABORATOR_NOTES.md](../COLLABORATOR_NOTES.md). Reuse the shared manifest, preprocessing, ranking, ordering, traversal, click map and playback functions. Each ordering method must use the same cohesive functions. Vedant's thumbnail must be the spectrogram itself; Tejas keeps square metadata tiles. Each student implements and submits their own prong.
 
 ## Official release identity
 

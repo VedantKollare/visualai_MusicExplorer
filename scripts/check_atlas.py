@@ -45,7 +45,7 @@ def check_map(page, expect, method, lookup, representation, dimensions, thumbnai
     if old:
         # A checked radio updates before Streamlit replaces the previous map.
         page.wait_for_function("node => !node.isConnected", arg=old, timeout=60000)
-    expect(page.get_by_text(f"{len(lookup):,} songs · {dimensions} features", exact=True)).to_be_visible(timeout=60000)
+    expect(page.get_by_text("Reference map", exact=True)).to_be_visible(timeout=60000)
     component = page.locator('iframe[src*="embedding_atlas"]')
     expect(component).to_have_count(1, timeout=60000)
     frame = component.content_frame
@@ -112,6 +112,7 @@ def main():
         page = browser.new_page(viewport={"width": 1600, "height": 1400})
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(args.url, wait_until="domcontentloaded")
+        page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
         expect(page.locator(".tile-area")).to_have_count(16, timeout=60000)
         page.locator(".tile-area .play").first.click()
         page.wait_for_function("window.__musicGenomePlayer.audio.currentTime > .2")
@@ -144,7 +145,7 @@ def main():
             for method in ("UMAP", "t-SNE"):
                 checks.append(check_map(page, expect, method, source_lookup, representation, matrix.shape[1], thumbnail))
         page.get_by_role("tab", name="Analysis", exact=True).click()
-        expect(page.get_by_role("tab", name="Listening lab", exact=True)).to_be_visible()
+        expect(page.get_by_role("tab", name="Vector navigation", exact=True)).to_be_visible()
         expect(page.locator('iframe[src*="embedding_atlas"]')).to_have_count(0)
         page.get_by_role("tab", name="Querying / Exploring", exact=True).click()
         page.get_by_role("tab", name="Foundation models", exact=True).click()

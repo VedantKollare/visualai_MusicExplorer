@@ -53,7 +53,7 @@ class Explorer:
         return self.encoders[model]
 
     def card(self, model):
-        """Person 3 tiles show the active spectrogram; other spaces keep metadata cards."""
+        """Vedant tiles show the active spectrogram; other spaces keep metadata cards."""
         if model not in spectro_store.REPRESENTATIONS:
             return None
         from .spectro.display import card_renderer

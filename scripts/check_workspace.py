@@ -24,6 +24,7 @@ def main():
         page = browser.new_page(viewport={"width": 1720, "height": 1150})
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(args.url)
+        page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
         expect(page.get_by_role("tab", name="Spectrogram", exact=True)).to_have_attribute("aria-selected", "true", timeout=60000)
         for label in ("Spectrogram", "Foundation models", "Handcrafted"):
             print(f"Checking {label} panel workspace…", flush=True)

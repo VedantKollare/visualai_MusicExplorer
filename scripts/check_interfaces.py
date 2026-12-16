@@ -123,7 +123,10 @@ def check():
     results["gradio_library_query"] = tracks[-1].track_id
     # Streamlit's test runner executes the actual app against the real manifest.
     from streamlit.testing.v1 import AppTest
-    app = AppTest.from_file(str(ROOT / "app_streamlit.py")).run(timeout=60)
+    app = AppTest.from_file(str(ROOT / "app_streamlit.py"))
+    app.session_state["main_tab"] = "Querying / Exploring"
+    app.session_state["representation_tab"] = "Foundation models"
+    app.run(timeout=60)
     assert not app.exception
     app.radio[0].set_value("Library song").run()
     next(box for box in app.selectbox if box.label == "Choose a library song").select(tracks[-1].track_id)

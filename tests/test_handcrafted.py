@@ -1,4 +1,4 @@
-"""Person 2 handcrafted descriptors: synthetic fixtures only, no dataset needed."""
+"""Aryan handcrafted descriptors: synthetic fixtures only, no dataset needed."""
 import numpy as np
 import pytest
 

@@ -124,6 +124,7 @@ def check(url="http://127.0.0.1:8501", screenshot_name="streamlit_tile_player.pn
         page.on("pageerror", lambda error: (errors.append(str(error)), print(f"Browser error: {error}", flush=True)))
         page.on("console", lambda message: print(f"Browser console: {message.text}", flush=True) if message.type == "error" else None)
         page.goto(url, wait_until="domcontentloaded")
+        page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
         page.get_by_role("tab", name="Foundation models", exact=True).click()
         expect(page.locator(".tile-area")).to_have_count(16, timeout=60000)
         assert page.locator(".grid-image").count() == 1

@@ -11,33 +11,40 @@ def labelled(frame):
     return frame
 
 
-def overview(frame):
-    """Show all three requested percentages for every representation."""
-    frame = labelled(frame[frame.edit == "All"])
-    frame["change_pp"] = frame.precision_change * 100
-    order = frame["Representation"].tolist()
+def metric_panels(frame, per_edit=False):
+    """Use aligned horizontal bars with one clearly labelled scale per metric."""
+    frame = labelled(frame.copy())
+    if per_edit:
+        frame["Audio modification"] = frame.edit.map({"gain": "Gain", "lowpass": "Low-pass filter",
+            "noise": "White noise", "pitch": "Pitch shift", "tempo": "Tempo change"})
+    row = "Audio modification" if per_edit else "Representation"
+    order = frame[row].tolist()
     panels = []
-    for index, (field, title) in enumerate([
-        ("identity", "Original song recovered"),
-        ("overlap", "Clean neighbours retained"),
-        ("changed_precision", "Edited genre precision@10"),
+    for index, (field, title, metric) in enumerate([
+        ("identity", "Original song recovered", "Original song recovery"),
+        ("overlap", "Clean neighbours retained", "Neighbour retention"),
+        ("changed_precision", "Edited genre precision@10", "Genre precision@10"),
     ]):
-        base = alt.Chart(frame).encode(y=alt.Y("Representation:N", sort=order, title=None,
-            axis=alt.Axis(labels=index == 0, ticks=False, domain=False, labelLimit=190)))
-        bars = base.mark_bar(size=13, cornerRadiusEnd=3).encode(
-            x=alt.X(field + ":Q", title=title + " (%)", scale=alt.Scale(domain=[0, 1]),
-                    axis=alt.Axis(format=".0%")),
-            color=alt.value("#6eb6df" if index < 2 else "#65c5ac"),
-            tooltip=["Representation:N", alt.Tooltip(field + ":Q", title=title, format=".1%"),
-                     alt.Tooltip("clean_precision:Q", title="Clean genre precision@10", format=".1%"),
-                     alt.Tooltip("change_pp:Q", title="Precision change (pp)", format="+.2f")])
-        chart = bars
+        base = alt.Chart(frame).encode(
+            y=alt.Y(row + ":N", sort=order, title=None,
+                    axis=alt.Axis(labels=per_edit or index == 0, ticks=False, domain=False, labelLimit=190)),
+            tooltip=[row + ":N", alt.Tooltip(field + ":Q", title=title, format=".1%"),
+                     alt.Tooltip("clean_precision:Q", title="Clean genre precision@10", format=".1%")])
+        bars = base.mark_bar(size=14, cornerRadiusEnd=3).encode(
+            x=alt.X(field + ":Q", title="Fraction (%)", scale=alt.Scale(domain=[0, 1.17]),
+                    axis=alt.Axis(format=".0%", values=[0, .25, .5, .75, 1])),
+            color=alt.value("#65c5ac" if field == "changed_precision" else "#6eb6df"))
+        values = base.mark_text(align="left", dx=5, fontSize=11).encode(
+            x=alt.datum(1.035), text=alt.Text(field + ":Q", format=".1%"), color=alt.value("#dce4ef"))
+        chart = bars + values
         if field == "changed_precision":
-            # A gold tick marks the clean baseline on each edited-precision bar.
-            baseline = base.mark_tick(color="#f2c879", thickness=3, size=20).encode(x="clean_precision:Q")
-            chart = bars + baseline
-        panels.append(chart.properties(title=title, width=260, height=430))
-    return alt.hconcat(*panels, spacing=20).resolve_scale(y="shared").configure_view(stroke=None)
+            # A gold tick gives the clean baseline beside each edited result.
+            baseline = base.mark_tick(color="#f2c879", thickness=3, size=22).encode(x="clean_precision:Q")
+            chart = bars + baseline + values
+        chart = chart.properties(height=alt.Step(32),
+            autosize=alt.AutoSizeParams(type="fit-x", contains="padding")).configure_view(stroke=None)
+        panels.append((title, metric, chart))
+    return panels
 
 
 def precision_change(frame):
@@ -56,21 +63,6 @@ def precision_change(frame):
     interval = base.mark_rule(color="#9daabd", strokeWidth=2).encode(x="low:Q", x2="high:Q")
     zero = alt.Chart(frame).mark_rule(color="#8998ac", strokeDash=[3, 3]).encode(x=alt.datum(0))
     return (bars + interval + zero).properties(height=430).configure_view(stroke=None)
-
-
-def representation_edits(frame):
-    """Plot all three metrics together for the five edits of one representation."""
-    values = frame.melt(id_vars=["edit"], value_vars=["identity", "overlap", "changed_precision"],
-                        var_name="Metric", value_name="Fraction")
-    values["Metric"] = values.Metric.map({"identity": "Original song recovered",
-        "overlap": "Clean neighbours retained", "changed_precision": "Edited genre precision@10"})
-    return alt.Chart(values).mark_bar().encode(
-        x=alt.X("edit:N", title="Audio modification", axis=alt.Axis(labelAngle=0)),
-        xOffset="Metric:N", y=alt.Y("Fraction:Q", title="Songs / neighbours (%)",
-                                     scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format=".0%")),
-        color=alt.Color("Metric:N", legend=alt.Legend(orient="bottom"),
-                        scale=alt.Scale(range=["#6eb6df", "#b59ae5", "#65c5ac"])),
-        tooltip=["edit:N", "Metric:N", alt.Tooltip("Fraction:Q", format=".1%")]).properties(height=220)
 
 
 def edit_comparison(frame):

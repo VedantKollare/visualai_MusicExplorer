@@ -1,4 +1,5 @@
 """Foundation-model querying view."""
+from music_genome.ui.help import section, METRICS
 import tempfile
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ from .workspace import collection_controls, query_panel
 
 
 def render(explorer, dataset_status):
-    """Person 1 entry point; preserve shared query, grid and playback adapters."""
+    """Tejas entry point; preserve shared query, grid and playback adapters."""
     # Retain query state, including when upgrading an already-open session.
     state = {**initial_state(), **st.session_state.get("view", {})}
     state.update(show_scores=False, tile_controls=True)
@@ -84,9 +85,9 @@ def render(explorer, dataset_status):
         heading.markdown("### Find music")
         with model_column:
             state["model"] = st.selectbox("Embedding model", list(MODELS), index=0,
-                                           key="ui_model", on_change=change_model)
+                                           key="ui_model", on_change=change_model, help='CLAP provides aligned 512-dimensional audio/text vectors. MERT provides 768-dimensional audio vectors from duration-weighted pooling of last-layer frame means.')
         with k_column:
-            state["k"] = st.selectbox("Matches", [8, 16, 32, 64], index=[8, 16, 32, 64].index(state["k"]), key="match_count")
+            state["k"] = st.selectbox("Matches", [8, 16, 32, 64], index=[8, 16, 32, 64].index(state["k"]), key="match_count", help='Maximum retrieved results retained after metadata filtering. This changes the visible result count, not the query vector or similarity metric.')
         modes = ["Description", "Library song", "Audio file"] if state["model"] == "CLAP" else ["Library song", "Audio file"]
         if not AUDIO_ENABLED:
             modes = ["Library song", "Saved description"] if state["model"] == "CLAP" else ["Library song"]
@@ -108,7 +109,7 @@ def render(explorer, dataset_status):
             elif mode == "Saved description":
                 from music_genome.portable.prompts import text_bank
                 with st.form("saved_description_search", border=False):
-                    description = st.selectbox("Saved CLAP prompt", sorted(text_bank(tuple(explorer.tracks))))
+                    description = st.selectbox("Saved CLAP prompt", sorted(text_bank(tuple(explorer.tracks))), help='Reuse a stored text vector from the same CLAP checkpoint and audio space. This supports fixed-prompt retrieval without loading model weights.')
                     if st.form_submit_button("Search music", type="primary"):
                         set_query("text", description)
             elif mode == "Library song":
@@ -177,7 +178,7 @@ def render(explorer, dataset_status):
             render_canvas(grid, explorer, state, "music_grid_primary", on_select=select_tile)
         if not grid.total:
             st.info("No tracks match these filters.")
-        with st.expander("Download this view"):
+        with section("Download this view", help='CSV exports track metadata and available retrieval scores. PNG exports the currently rendered grid with the same cell ordering.'):
             csv_column, png_column = st.columns(2)
             csv_column.download_button("Results CSV", collection_csv(explorer, state), "music_genome_collection.csv",
                                         mime="text/csv", width="stretch")
@@ -198,7 +199,7 @@ def render(explorer, dataset_status):
             st.dataframe(rows, hide_index=True, width="stretch", height=min(350, 36 * (len(rows) + 1)),
                          column_config={"Song": st.column_config.TextColumn(width=115),
                                         "Cosine": st.column_config.NumberColumn(width=75, format="%.3f")})
-            with st.expander("About these scores"):
+            with section("About these scores", help='Cosine is the dot product of L2-normalized vectors. Baseline cosines differ across models. Spectrogram CSLS changes ranking by subtracting neighbourhood-density offsets.'):
                 st.caption("Raw cosine scores are not confidence percentages; scales differ by model.")
                 baseline = explorer.score_baseline(state["model"])
                 if baseline:
@@ -218,7 +219,7 @@ def render(explorer, dataset_status):
             st.write(track.label)
             st.caption(track.artist or "Artist unavailable")
             if "cosine_similarity" in details:
-                st.metric("Similarity", f"{details['cosine_similarity']:.3f}")
+                st.metric("Similarity", f"{details['cosine_similarity']:.3f}", help=METRICS["Cosine similarity"])
             st.button("Find neighbours", on_click=query_selected, width="stretch")
-            with st.expander("Track details"):
+            with section("Track details", help='Source identifiers, metadata, licence, excerpt boundaries and content hashes come from the shared manifest.'):
                 st.json(details)

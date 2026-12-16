@@ -1,4 +1,4 @@
-"""Person 3 interfaces: Gradio and native handlers share one Explorer and agree on results."""
+"""Vedant interfaces: Gradio and native handlers share one Explorer and agree on results."""
 import pytest
 
 import extract_spectrograms

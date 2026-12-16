@@ -1,6 +1,6 @@
-# Person 3: Spectrogram-based computer vision
+# Vedant: Spectrogram-based computer vision
 
-Each track becomes three time-frequency pictures (STFT, log-Mel, CQT). HOG, LBP, pooled pixels and reference-fitted PCA now give twelve retrieval spaces. Every tile is the track's own spectrogram. See [the Person 3 README](../README_PERSON_3.md) for representation structure, measured PCA dimensions and file attribution.
+Each track becomes three time-frequency pictures (STFT, log-Mel, CQT). HOG, LBP, pooled pixels and reference-fitted PCA now give twelve retrieval spaces. Every tile is the track's own spectrogram. See [the Vedant README](../README_VEDANT.md) for representation structure, measured PCA dimensions and file attribution.
 
 Branch: `feature/person-3-spectrogram`.
 
@@ -83,7 +83,7 @@ All 7,988 usable tracks were extracted on 2026-12-08 with `python scripts/fma.py
 
 ## Local STFT integration and full extraction
 
-The Person 3 branch retains the tab shell, ordering/traversal, query-reference preview and tile player from `main`. **STFT + HOG** is now the Spectrogram subtab's default; Mel, CQT and LBP remain selectable. Explanations stay in tooltips or collapsed score details, and the sidebar/grid use the shared UI styling. Upload replacements keep the previous valid reference until the new one succeeds; reset stops playback.
+The Vedant branch retains the tab shell, ordering/traversal, query-reference preview and tile player from `main`. **STFT + HOG** is now the Spectrogram subtab's default; Mel, CQT and LBP remain selectable. Explanations stay in tooltips or collapsed score details, and the sidebar/grid use the shared UI styling. Upload replacements keep the previous valid reference until the new one succeeds; reset stops playback.
 
 The full local extraction attempted all **7,988 catalog tracks** using four CPU workers. **7,987 succeeded in each of STFT, Mel and CQT**, producing all six HOG/LBP stores. `fma_072059` was rejected by the existing near-silence threshold and is recorded in `failures.jsonl`; its original audio remains untouched. Existing CLAP, MERT and handcrafted caches were retained.
 

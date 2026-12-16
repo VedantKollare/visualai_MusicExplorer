@@ -17,8 +17,8 @@ export default function({parentElement,data}) {
     const button=document.createElement('button'); button.className='crossfade-segment';
     button.style.left=`${100*segment.start/duration}%`;
     button.style.width=`${100*(segment.end-segment.start)/duration}%`;
-    button.style.top=`${index%2*10}px`;
-    button.textContent=`${index+1}. ${segment.title}`;
+    button.style.top=`${index%2*44}px`;
+    button.textContent=segment.title;
     button.title=`${segment.title} · ${segment.artist} · ${segment.start.toFixed(1)}–${segment.end.toFixed(1)} s`;
     button.setAttribute('aria-label',`Seek to ${segment.title}`);
     button.onclick=()=>{audio.currentTime=segment.start;update();};

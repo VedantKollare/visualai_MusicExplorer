@@ -1,4 +1,4 @@
-# Person 3 meta-analysis: what the six spectrogram spaces retrieve
+# Vedant meta-analysis: what the six spectrogram spaces retrieve
 
 This analysis covers the full FMA Small corpus: **7,987 tracks** (7,988 usable in the manifest; `fma_072059` failed extraction as near-silent, and it is logged in `failures.jsonl`). It compares six spaces: three transforms (STFT, Mel, CQT) × two descriptors (HOG, LBP). Similarity is cosine; every query is ranked against the whole corpus. Sections 1 to 5 use raw cosine ranking unless they say CSLS; section 4b compares the two.
 

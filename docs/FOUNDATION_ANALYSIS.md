@@ -1,6 +1,6 @@
 # Foundation embedding analysis
 
-**Current interface:** Listening lab, Artist-disjoint probe, and CLAP-only Language correspondence. The earlier geometry, neighbourhood/hubness and centering sections below are retained as historical findings and are no longer shown or recomputed by the preparation workflow.
+**Current interface:** Analysis → Foundation models → CLAP/MERT → Vector navigation provides CLAP/MERT route navigation and CLAP text steering within the selected model. Analysis → Foundation models contains the artist-disjoint probe and CLAP-only language correspondence. The earlier geometry, neighbourhood/hubness and centering sections below are retained as historical findings and are no longer shown or recomputed by the preparation workflow.
 
 Measured on the 7,988-song FMA catalog using pinned, existing CLAP (512-D) and MERT (768-D) features. Seed 42; original cosine spaces, not UMAP/t-SNE coordinates. No reference embeddings were changed.
 
@@ -60,7 +60,7 @@ Analysis implementation lives under `music_genome/analysis/foundation/` (metrics
 
 ## Extended experiments: centering and controlled language
 
-Analysis now groups CLAP and MERT under Foundation models. Each model has Geometry, Neighbours & hubness, Artist-disjoint probe, Centering experiment and Listening lab; Language correspondence exists only for CLAP. Handcrafted ablation follows Foundation models; Representation comparison is last. Charts label both axes, including units/fractions. Duplicate cross-model overlap metrics were consolidated into Representation comparison, and the repeated handcrafted prose summary was removed.
+Analysis now groups CLAP and MERT under Foundation models. Each model has Geometry, Neighbours & hubness, Genre prediction, Centering experiment and Vector navigation; Language correspondence exists only for CLAP. Handcrafted ablation follows Foundation models; Representation comparison is last. Charts label both axes, including units/fractions. Duplicate cross-model overlap metrics were consolidated into Representation comparison, and the repeated handcrafted prose summary was removed.
 
 Centering subtracts the full reference mean and re-normalises vectors, then evaluates the same 512 seeded queries against every reference. This is exploratory in-corpus geometry intervention, not held-out accuracy or a deployed search change.
 
@@ -84,7 +84,7 @@ Controlled CLAP contrasts hold sentence structure approximately fixed while chan
 
 The with/without-drums pair has higher text cosine and more shared retrievals than these other contrasts. This is a negation stress test, not proof that either list actually contains/omits drums. Combined prompts (fast+piano, electronic+calm, guitar+vocals) report overlap with each ingredient’s independent retrieval set; listening examples support qualitative inspection rather than a compositional-accuracy claim.
 
-## Listening lab and decoder feasibility
+## Vector navigation and decoder feasibility
 
 The current CLAP/MERT encoders have no waveform decoder; their pooled vectors omit timing and phase. AudioLDM demonstrates generative conditioning on CLAP representations, but matching encoder/conditioning spaces is essential. [AudioLDM2 documentation](https://huggingface.co/docs/diffusers/en/api/pipelines/audioldm2) specifies `laion/clap-htsat-unfused` plus Flan-T5 and AudioMAE-related generation components, whereas this app uses `laion/larger_clap_general`. Equal vector dimensionality does not establish checkpoint compatibility or provide an inverse of our reference vectors. No generator is downloaded and no generated music is claimed.
 
@@ -96,7 +96,7 @@ Run `.venv/bin/python scripts/analyse_experiments.py` after the foundation repor
 
 ## Listening comparison and synchronized previews
 
-The Listening lab now has separate Navigate between songs and Steer a song tabs (steering is CLAP-only). Navigation previews every selected waypoint before building the route. Steering previews its source immediately and lets the user preview each retrieved destination.
+The Vector navigation now has separate Navigate between songs and Steer a song tabs (steering is CLAP-only). Navigation previews every selected waypoint before building the route. Steering previews its source immediately and lets the user preview each retrieved destination.
 
 After building a route, Create comparison previews prepares the vector-guided route and a random route. Both retain the identical first/last recordings and playlist length. Random middle recordings are sampled uniformly without replacement from the full catalog, excluding endpoints; seed 42 is repeatable and editable. With more than two waypoints, the random control retains only the first and last, deliberately not the interior waypoints. Both use up-to-four-second excerpts and the same 0.5-second linear crossfade setting, bounded to half each adjacent excerpt for short tracks.
 
@@ -106,9 +106,9 @@ The audio builder returns sample-derived start/end/fade metadata together with t
 
 ## Inline previews and automatic comparison
 
-All Listening lab recording previews now live inside their tables: chosen waypoints, bridge results, random middle songs, steering source and steered results. Each row has Play/Pause/Stop and elapsed time, using the common browser audio controller. The separate inspection selectors and detached recording players were removed. Crossfade players remain visible side by side and coordinate playback with row previews.
+All Vector navigation recording previews now live inside their tables: chosen waypoints, bridge results, random middle songs, steering source and steered results. Each row has Play/Pause/Stop and elapsed time, using the common browser audio controller. The separate inspection selectors and detached recording players were removed. Crossfade players remain visible side by side and coordinate playback with row previews.
 
-Building a bridge now prepares both crossfades automatically; the explicit preparation button and spinner are gone. Changing the random seed automatically refreshes its cached audio. The optional cosine progression curve is inside How the math works, along with equations and concrete explanations of cosine, normalised interpolation, greedy nearest-unused selection, random controls, text steering and linear fade gains. Playback timelines remain outside the dropdown.
+Building a bridge now prepares both crossfades automatically; the explicit preparation button and spinner are gone. Refresh random songs advances an internal seed and refreshes the cached comparison audio. The optional cosine progression curve is inside How the math works, along with equations and concrete explanations of cosine, normalised interpolation, greedy nearest-unused selection, random controls, text steering and linear fade gains. Playback timelines remain outside the dropdown.
 
 ## Expanded bidirectional steering
 
@@ -118,7 +118,7 @@ New pairs cover happy/sad, bright/dark, soft/loud, sparse/dense, smooth/distorte
 
 ## Random-route target fit and song-name search
 
-In both CLAP and MERT navigation, **Refresh random songs** advances the displayed comparison seed and resamples intermediate songs, updating their scores and crossfade together. The first/last songs and vector-guided route are retained. **Pick random waypoints** chooses a new set of two to four route songs while preserving the current waypoint count. Build the bridge after choosing those new waypoints.
+In both CLAP and MERT navigation, **Refresh random songs** advances the internal comparison seed and resamples intermediate songs, updating their scores and crossfade together. The first/last songs and vector-guided route are retained. **Pick random waypoints** chooses a new set of two to four route songs while preserving the current waypoint count. Build the bridge after choosing those new waypoints.
 
 The listening comparison now plots guided and random recordings against the **same intended intermediate vector at each step**. Both curves use cosine to that target; the random songs do not define a separate interpolation path. Endpoint fit is one by construction. Interior values vary with the seed and available recordings. Random-row tables expose the same target/start/end scores. `path_targets` and `route_scores` are shared by both paths, including multiple-waypoint routes.
 

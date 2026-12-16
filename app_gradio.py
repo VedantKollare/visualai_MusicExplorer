@@ -108,7 +108,7 @@ def create_app():
 
     with gr.Blocks(title="Music Genome", theme=gr.themes.Soft(), analytics_enabled=False) as demo:
         state = gr.State(initial_state())
-        gr.Markdown("# Music Genome\nPerson 1 · learned music similarity · select a square to inspect and listen")
+        gr.Markdown("# Music Genome\nTejas · learned music similarity · select a square to inspect and listen")
         with gr.Row():
             with gr.Column(scale=1):
                 model = gr.Dropdown(list(MODELS), value="CLAP", label="Embedding model")

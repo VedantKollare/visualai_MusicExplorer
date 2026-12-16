@@ -1,0 +1,80 @@
+{
+ "chance": 0.12324213359968611,
+ "rows": [
+  {
+   "Comparison": "STFT+PCA",
+   "Method": "Single representation",
+   "Mean": 0.21691498685363717,
+   "Lower": 0.21162889695755605,
+   "Upper": 0.2216504945536497,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "Mel+PCA",
+   "Method": "Single representation",
+   "Mean": 0.21387254288218355,
+   "Lower": 0.20890885188431202,
+   "Upper": 0.21903186427945412,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "CQT+PCA",
+   "Method": "Single representation",
+   "Mean": 0.2146863653436835,
+   "Lower": 0.20988543883811195,
+   "Upper": 0.21991173156379115,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "CLAP",
+   "Method": "Single representation",
+   "Mean": 0.5473269062226117,
+   "Lower": 0.5399273819957431,
+   "Upper": 0.5550566545636659,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "Handcrafted",
+   "Method": "Single representation",
+   "Mean": 0.3374358332289972,
+   "Lower": 0.33157537248028046,
+   "Upper": 0.34334637535996,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "Joined vectors \u00b7 all five",
+   "Method": "Joined vectors",
+   "Mean": 0.44609991235758106,
+   "Lower": 0.43897552272442714,
+   "Upper": 0.45312633028671595,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "Joined vectors \u00b7 CLAP+Handcrafted (held-out artists)",
+   "Method": "Joined vectors",
+   "Mean": 0.5147418967587035,
+   "Lower": 0.5043643457382954,
+   "Upper": 0.5252136854741897,
+   "Evaluation": "Held-out artist half"
+  },
+  {
+   "Comparison": "Rank fusion \u00b7 all five",
+   "Method": "Rank fusion",
+   "Mean": 0.31570051333416804,
+   "Lower": 0.30952766996369097,
+   "Upper": 0.32137567296857394,
+   "Evaluation": "Full shared catalog"
+  },
+  {
+   "Comparison": "Rank fusion \u00b7 CLAP+Handcrafted (held-out artists)",
+   "Method": "Rank fusion",
+   "Mean": 0.5021128451380553,
+   "Lower": 0.4923397358943577,
+   "Upper": 0.5124375750300121,
+   "Evaluation": "Held-out artist half"
+  }
+ ],
+ "tracks": 7987,
+ "manifest_sha256": "195e2ae143c5c002fb640159e4aa7c082b3eaf534344a17ebdce5e7bea472534",
+ "held_out_queries": 4165
+}

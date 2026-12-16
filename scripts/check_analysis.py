@@ -17,6 +17,7 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8502')
     expect(page.get_by_role('tab',name='Analysis',exact=True)).to_be_visible(timeout=60000)
     expect(page.get_by_role('button',name='Enter fullscreen',exact=True)).to_have_count(0)
+    page.get_by_role('tab',name='Querying / Exploring',exact=True).click()
     catalog=load_manifest()
     query_song=catalog[-1]
     # Search by title rather than requiring knowledge of a stable track ID.
@@ -30,14 +31,15 @@ with sync_playwright() as p:
         expect(option).to_be_visible(timeout=10000)
         option.click()
     page.get_by_role('tab',name='Analysis',exact=True).click()
-    expect(page.get_by_role('tab',name='Listening lab',exact=True)).to_be_visible(timeout=60000)
+    expect(page.get_by_role('tab',name='Vector navigation',exact=True)).to_be_visible(timeout=60000)
     for removed in ('Geometry','Neighbours & hubness','Centering experiment'):
         expect(page.get_by_role('tab',name=removed,exact=True)).to_have_count(0)
+    page.get_by_role('tab',name='Foundation models',exact=True).click()
     page.get_by_role('tab',name='Language correspondence',exact=True).click()
     expect(page.get_by_text('Zero-shot balanced accuracy',exact=True)).to_be_visible()
     expect(page.get_by_role('heading',name='How much does wording matter?',exact=True)).to_be_visible()
     page.screenshot(path=str(ROOT/'docs/images/clap_language_analysis.png'),full_page=True)
-    page.get_by_role('tab',name='Listening lab',exact=True).click()
+    page.get_by_role('tab',name='Vector navigation',exact=True).click()
     waypoint=catalog[len(catalog)//2]
     field=page.get_by_role('combobox',name='Ordered song waypoints',exact=True)
     field.fill(waypoint.label)
@@ -102,10 +104,10 @@ with sync_playwright() as p:
     page.screenshot(path=str(ROOT/'docs/images/clap_listening_lab.png'),full_page=True)
     page.get_by_role('tab',name='MERT',exact=True).click()
     expect(page.get_by_role('tab',name='Language correspondence',exact=True)).to_have_count(0)
-    page.get_by_role('tab',name='Listening lab',exact=True).click()
+    page.get_by_role('tab',name='Vector navigation',exact=True).click()
     page.get_by_role('button',name='Build retrieved-song bridge',exact=True).click()
     expect(page.locator('.recording-table').filter(has=page.get_by_text('Vector-guided bridge',exact=True))).to_be_visible(timeout=30000)
-    page.get_by_role('tab',name='Artist-disjoint probe',exact=True).click()
+    page.get_by_role('tab',name='Genre prediction',exact=True).click()
     expect(page.get_by_text('Balanced accuracy',exact=True)).to_be_visible()
     page.screenshot(path=str(ROOT/'docs/images/mert_analysis.png'),full_page=True)
     page.get_by_role('tab',name='Handcrafted ablation',exact=True).click()

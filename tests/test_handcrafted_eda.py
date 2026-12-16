@@ -1,4 +1,4 @@
-"""Person 2 analysis: synthetic descriptor tables with planted structure, no dataset needed."""
+"""Aryan analysis: synthetic descriptor tables with planted structure, no dataset needed."""
 import numpy as np
 import pytest
 

@@ -1,4 +1,4 @@
-"""Person 3 native desktop app (Tkinter + Pillow) over the shared Explorer and spectrogram caches."""
+"""Vedant native desktop app (Tkinter + Pillow) over the shared Explorer and spectrogram caches."""
 import sys
 import tkinter as tk
 from pathlib import Path
@@ -19,7 +19,7 @@ class SpectrogramApp:
         self.root, self.explorer, self.player = root, explorer, Player()
         self.state = {**initial_state(), "model": "mel_hog"}
         self.grid = None
-        root.title("Music Genome · Spectrogram (Person 3)")
+        root.title("Music Genome · Spectrogram (Vedant)")
         root.geometry(f"{min(1500, root.winfo_screenwidth() - 40)}x{min(900, root.winfo_screenheight() - 80)}")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.build_controls()

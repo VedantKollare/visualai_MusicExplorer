@@ -91,4 +91,4 @@ with connect("music_genome.sqlite") as db:
 
 The reader returns unit-length CLAP/MERT/spectrogram rows and original frozen standardised handcrafted rows. It does not apply handcrafted query weights. Keep each representation's declared metric/preprocessing for fusion or agreement; numeric scales differ.
 
-The portable modules are shared Person 1 integration. Collaborators must register new spaces through the existing loaders, include IDs/settings/frozen preprocessing, and extend this workflow instead of implementing separate retrieval or rendering.
+The portable modules are shared Tejas integration. Collaborators must register new spaces through the existing loaders, include IDs/settings/frozen preprocessing, and extend this workflow instead of implementing separate retrieval or rendering.

@@ -8,7 +8,7 @@ from music_genome.dataset import load_manifest
 from music_genome.explorer import Explorer
 from music_genome.settings import DATA, AUDIO_ENABLED
 from music_genome.tile_player import render_playback_guard
-from music_genome.ui import atlas, eda, foundation, handcrafted, spectrogram
+from music_genome.ui import atlas, eda, foundation, handcrafted, spectrogram, dataset
 
 st.set_page_config(page_title="Music Genome", page_icon="♫", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""<style>
@@ -51,17 +51,12 @@ except (OSError, ValueError):
     status = {}
 
 st.title("Music Genome")
-count = len(explorer.tracks)
-downloaded = status.get("downloaded_tracks", count)
-if AUDIO_ENABLED:
-    st.caption(f"{explorer.tracks[0].source_dataset} · {count:,} usable songs · {downloaded:,} downloaded")
-else:
-    st.caption(f"{explorer.tracks[0].source_dataset} · {count:,} songs · Representations only")
-    st.info("Audio-free catalog: explore, query library songs and saved CLAP prompts, use vector labs, and view analysis. Playback, crossfades and uploaded-audio queries require the audio setup.")
+if not AUDIO_ENABLED:
+    st.info("Representations-only mode supports library queries, saved CLAP descriptions, vector labs and analysis. Audio playback and uploads require the full setup.")
 
 # Hidden views do not run inference, projection work or their sidebar controls.
-querying, embedding_map, embedding_eda = st.tabs(
-    ["Querying / Exploring", "Embedding Atlas", "Analysis"], key="main_tab", on_change="rerun")
+dataset_tab, querying, embedding_map, embedding_eda = st.tabs(
+    ["Dataset", "Querying / Exploring", "Embedding Atlas", "Analysis"], key="main_tab", on_change="rerun")
 if querying.open:
     with querying, st.container(key="explorer_workspace"):
         vision, learned, acoustic = st.tabs(
@@ -86,3 +81,8 @@ if embedding_eda.open:
     with embedding_eda:
         activate("eda")
         eda.render(explorer)
+
+if dataset_tab.open:
+    with dataset_tab:
+        activate("dataset")
+        dataset.render(explorer)

@@ -1,4 +1,4 @@
-# Music Genome — Person 3: Spectrogram-Based Computer Vision
+# Music Genome — Vedant: Spectrogram-Based Computer Vision
 
 **Agent role:** Build the time–frequency image and visual similarity explorer.  
 **Primary output:** Independent end-to-end native Python, Gradio and Streamlit application supporting STFT, log-Mel and CQT images, classical visual descriptors and image-based audio retrieval.  
@@ -20,7 +20,7 @@ Before coding, read these files in the existing repository (resolve paths relati
 - `visualai_MusicExplorer/Visual_Intelligence_Studio_Mini_Project_Assignment_Final.pdf` — assignment rubric and mandatory deliverables.
 - `lec11/` — inspect the lecture UI examples, grid layout and ordering/query code. Reuse the relevant interaction and ordering conventions where appropriate; do not invent the contents of the lecture files. If any reference is missing, report the missing path and proceed with the explicit requirements below where possible.
 
-This revision takes precedence over earlier thumbnail, ordering and pilot instructions in the project brief. The assignment's mandatory functionality still applies. Focus on **Person 3's component only**. Start with a small real-audio subset, suggested 20–50 tracks or the existing smaller agreed subset, and get the end-to-end grid, query and playback working before expanding. Create a new local virtual environment if useful; reuse a compatible existing environment only if appropriate. Do not download the full dataset or build the other two components in this phase. Preserve the longer-term target and remaining requirements as later milestones, not prerequisites for the first working pilot.
+This revision takes precedence over earlier thumbnail, ordering and pilot instructions in the project brief. The assignment's mandatory functionality still applies. Focus on **Vedant's component only**. Start with a small real-audio subset, suggested 20–50 tracks or the existing smaller agreed subset, and get the end-to-end grid, query and playback working before expanding. Create a new local virtual environment if useful; reuse a compatible existing environment only if appropriate. Do not download the full dataset or build the other two components in this phase. Preserve the longer-term target and remaining requirements as later milestones, not prerequisites for the first working pilot.
 
 ## 2. Corpus and shared interoperability contract
 
@@ -58,7 +58,7 @@ cache/<representation_id>/
   features.npy         # float32, shape [N, D], finite values
   track_ids.json       # ordered JSON list of N unique strings
   spec.json            # schema/configuration and provenance
-  thumbnails/          # Person 3 spectrograms; optional detail visuals for Persons 1 and 2
+  thumbnails/          # Vedant spectrograms; optional detail visuals for Persons 1 and 2
   ...                  # scaler, model metadata, transforms, per-group arrays, as needed
 ```
 
@@ -184,7 +184,7 @@ Extract/cache offline; use batching and bounded memory. Exact vectorized top-K i
 
 Do not distribute raw audio unless permitted by the individual track licence. Keep restricted inputs and generated files out of Git; document permissions for cached derivatives and demo audio separately. No external API credentials in the repo. Record the dataset, model/feature versions, configuration, limitations, AI assistance and tests. Each student submits a distinct repository, native Python app, Gradio app, Streamlit app, individual 3–5 page report and individual approximately 3-minute showcase video with YouTube link. Prepare README instructions and screenshots; do not fabricate the report findings, video URL or experimental claims. The student must validate and understand AI-assisted code and disclose its use.
 
-## 5. Person 3: technical requirements
+## 5. Vedant: technical requirements
 
 ### 5.1 Time–frequency image generation
 
@@ -261,7 +261,7 @@ Only implement this once the six baseline configurations and the three applicati
 - Controls: transform selector, descriptor selector, reference/upload query mode, top-K, filters, grid mode, reset. Maintain selected item across switches when available, but clear stale scores and explicitly rerun retrieval. Provide a message if the selected item lacks the new representation.
 - Optional visual patch controls only if implemented and tested. Native, Gradio and Streamlit MUST each support the four core queries and required grid functionality; optional stretch features may be restricted to a documented interface.
 
-## 6. Person 3: component tests and acceptance criteria
+## 6. Vedant: component tests and acceptance criteria
 
 | ID | Check |
 |---|---|
@@ -307,7 +307,7 @@ Follow section 7 of the project brief, with the following small-subset-first exe
 3. Cache pilot features; validate ID alignment and exact query ranking. Implement the square tile presentation specified above.
 4. Implement original, random and similarity ordering using shared functions; implement raster and Hilbert placement using the same ordered IDs. Add item selection, explicit querying and working selected-track playback. Get one complete UI working first using `lec11/` as reference.
 5. Wire native Python, Gradio and Streamlit to the same backend. Verify parity and complete remaining mandatory prong-specific representations and query modes. Keep optional enhancements deferred.
-6. Run tests and document actual commands, results, remaining blockers and how to launch. The immediate milestone is a working Person 3 component on a small real subset; clearly distinguish that milestone from full assignment completion.
+6. Run tests and document actual commands, results, remaining blockers and how to launch. The immediate milestone is a working Vedant component on a small real subset; clearly distinguish that milestone from full assignment completion.
 7. Expand to 500 tracks and later the larger corpus only after the pilot is stable and the team agrees. Benchmark actual resource usage. Do not download the full corpus, implement other people's feature methods or conduct final research analysis as part of the initial task.
 
 ## 9. Source context

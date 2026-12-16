@@ -18,15 +18,15 @@ Chromium passed library and uploaded query fingerprints, retaining the query fin
 
 Reproduce with `scripts/handcrafted.py validate`, `scripts/check_handcrafted.py` and `scripts/check_atlas.py`. Local evidence is in `cache/fma_small/handcrafted_v1/validation.json`, `handcrafted_browser_validation.json` and `atlas_validation.json`. Generated screenshots are `docs/images/handcrafted_query.png` and `handcrafted_atlas.png`.
 
-## Person 3 integration
+## Vedant integration
 
-The Person 3 review branch integrates the updated shared UI from local `main`. The combined suite passed **116 tests**, with **one native Tk test skipped** on this machine. The pre-integration shared UI suite passed 102 tests. `pip check` passed after installing Person 3's declared `scikit-image` and `matplotlib` dependencies and refreshing the local lock snapshot.
+The Vedant review branch integrates the updated shared UI from local `main`. The combined suite passed **116 tests**, with **one native Tk test skipped** on this machine. The pre-integration shared UI suite passed 102 tests. `pip check` passed after installing Vedant's declared `scikit-image` and `matplotlib` dependencies and refreshing the local lock snapshot.
 
-A before/after inventory verified all 8,045 source-data files and 24,173 existing cache files were retained. The catalog, CLAP/MERT matrices and handcrafted matrices retained their hashes. No data or cache paths are tracked by the fetched Person 3 branch. Its generated full spectrogram caches are not transferred by Git; the local UI reports missing caches until they are extracted.
+A before/after inventory verified all 8,045 source-data files and 24,173 existing cache files were retained. The catalog, CLAP/MERT matrices and handcrafted matrices retained their hashes. No data or cache paths are tracked by the fetched Vedant branch. Its generated full spectrogram caches are not transferred by Git; the local UI reports missing caches until they are extracted.
 
 Atlas browser checks now verify automatic top-level genre selection in all four CLAP/Handcrafted UMAP/t-SNE maps, plus correct clicked-point media and playback. All source genre tags remain available in the point metadata.
 
-The live combined Person 3 branch also passed all four genre-coloured Atlas maps and all eight handcrafted browser checks (library/upload fingerprints, query retention, playback, source retrieval and reset), with no page errors. Browser screenshots were refreshed on that branch.
+The live combined Vedant branch also passed all four genre-coloured Atlas maps and all eight handcrafted browser checks (library/upload fingerprints, query retention, playback, source retrieval and reset), with no page errors. Browser screenshots were refreshed on that branch.
 
 ## Full local spectrogram extraction and initial STFT UI
 
@@ -46,7 +46,7 @@ The current Spectrogram default is **STFT + PCA (95% variance)**. STFT/Mel/CQT n
 
 All **twelve live Chromium checks passed**, with no page errors: PCA default, all four descriptor choices, three transform thumbnails, exact visible library/upload query-image pixels, query retention during result selection, tile and reference playback, layout/filter retention, PCA uploaded-source retrieval and CSV export, replacement upload, and reset clearing the picture and stopping playback. The replacement check waits for the new source tile before playing it; the query picture renders before the result grid. Evidence is in `cache/fma_small/spectrogram/browser_validation.json` and [the current query screenshot](images/stft_pca_query.png). Reproduce with `scripts/fma.py spectro-browser` against the running shared app.
 
-An independent preservation check found no changes to all **8,045 source-data files**, **21 existing catalog/feature/image cache hashes**, or the user's `ideas.md`. The feature-only extraction reuses numerical images without rewriting audio, image arrays or HOG/LBP arrays. See [Person 3's README](../README_PERSON_3.md) for structure, attribution and reproduction commands.
+An independent preservation check found no changes to all **8,045 source-data files**, **21 existing catalog/feature/image cache hashes**, or the user's `ideas.md`. The feature-only extraction reuses numerical images without rewriting audio, image arrays or HOG/LBP arrays. See [Vedant's README](../README_VEDANT.md) for structure, attribution and reproduction commands.
 
 ## Panel workspace, hover tiles and extended Atlas
 
@@ -68,7 +68,7 @@ The Analysis follow-up passes **130 tests, one native Tk skip**, with no broken 
 
 Full-catalog foundation computation completed offline on 7,988 original cached vectors per model. The provenance-checked report is `cache/fma_small/analysis/foundation.json`; methods, measured values and limitations are in [FOUNDATION_ANALYSIS.md](FOUNDATION_ANALYSIS.md). All 40,319 pre-existing data/cache files retained their size, modification time and inode; only new analysis artifacts were added. The earlier twelve-space comparison now states its seeded 1,500-song limit; the foundation neighbour/hubness study uses the full catalog. No claim of listening accuracy, multilingual capability or statistical significance follows from genre metrics alone.
 
-## Semantic experiments and listening lab
+## Semantic experiments and vector navigation
 
 The refinement passes **132 tests, one native Tk skip**. Planted checks establish endpoint/waypoint retention, no reused bridge recordings, unit-length interpolation, rejection of undefined opposite-vector midpoints, semantic steering at zero/nonzero strength, expected crossfade duration and unchanged source hashes. The pinned offline CLAP text bank and both 512-query centering interventions completed successfully.
 

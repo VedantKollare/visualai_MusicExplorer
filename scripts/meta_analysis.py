@@ -3,7 +3,7 @@
   python scripts/fma.py meta-analysis              # Q1 agreement, Q2 what each space notices, Q3 fusion
   python scripts/fma.py meta-analysis --skip-core  # redraw figures from saved results
 
-Spaces: STFT+PCA, Mel+PCA, CQT+PCA (Person 3), CLAP (Person 1), Handcrafted (Person 2).
+Spaces: STFT+PCA, Mel+PCA, CQT+PCA (Vedant), CLAP (Tejas), Handcrafted (Aryan).
 Writes CACHE/meta_analysis/{results.json, per_query.npz} and figures to --figures.
 """
 import argparse
@@ -117,13 +117,16 @@ def run_agreement(ids, vectors, groups, scales, named, labels, queries):
 
 # ---- Q3: every query, every team, both fusion methods --------------------------------------
 
-def run_fusion(ids, vectors, groups, scales, labels, artists, block=256):
+def run_fusion(ids, vectors, groups, scales, labels, artists, block=256, teams=None,
+               include_ap=True, team_tops=None):
     """Artist-excluded P@10 and AP for every team of spaces under both fusion methods."""
     n = len(ids)
-    teams = meta.subsets(SPACES)
+    teams = meta.subsets(SPACES) if teams is None else teams
     cosine_vectors = {rep: unit(vectors[rep]) for rep in SPACES}  # Handcrafted joins as a unit vector
     p10 = {m: {t: np.zeros(n) for t in teams} for m in METHODS}
-    ap = {m: {t: np.zeros(n) for t in teams} for m in METHODS}
+    ap = {m: {t: np.zeros(n) for t in teams} for m in METHODS} if include_ap else {}
+    if team_tops is not None:
+        team_tops.update({(m, t): np.zeros((n, K), dtype=np.int64) for m in METHODS for t in teams})
     chance = np.zeros(n)
     tops = {rep: np.zeros((n, K), dtype=np.int64) for rep in SPACES}
     started = time.perf_counter()
@@ -148,7 +151,10 @@ def run_fusion(ids, vectors, groups, scales, labels, artists, block=256):
                     s = meta.rrf_scores([rank[r] for r in members])
                     s[~eligible] = -np.inf
                 p10[method][team][rows] = meta.precision_at_k(s, relevant & eligible, K)
-                ap[method][team][rows] = meta.average_precision(s, relevant & eligible)
+                if include_ap:
+                    ap[method][team][rows] = meta.average_precision(s, relevant & eligible)
+                if team_tops is not None:
+                    team_tops[method, team][rows] = meta.top_k(s, K)
         print(f"fusion: {rows[-1] + 1}/{n} queries, {time.perf_counter() - started:.0f}s", flush=True)
     return teams, p10, ap, chance, tops
 
@@ -468,7 +474,7 @@ def main():
         results = {"spaces": {r: {"label": LABELS[r], "dimensions": int(vectors[r].shape[1])} for r in SPACES},
                    "tracks": len(ids), "manifest_tracks": len(tracks),
                    "scoring": {"vector spaces": "plain cosine (no CSLS), so every space is ranked the same way",
-                               "Handcrafted": "minus Person 2's weighted group distance, equal weights",
+                               "Handcrafted": "minus Aryan's weighted group distance, equal weights",
                                "joined vectors": "unit vectors side by side; Handcrafted joins as its unit-scaled standardised vector"}}
         results["agreement"] = run_agreement(ids, vectors, groups, scales, named, labels, queries)
         print("Q1/Q2 done", flush=True)

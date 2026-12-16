@@ -1,4 +1,5 @@
-"""Person 3 view: spectrogram descriptors, query pictures and shared grid playback."""
+"""Vedant view: spectrogram descriptors, query pictures and shared grid playback."""
+from music_genome.ui.help import section
 import tempfile
 import uuid
 from pathlib import Path
@@ -61,14 +62,14 @@ def render_query_spectrogram(explorer, query, transform):
     else:
         image, seconds = uploaded_query_image(query["value"], file_hash(query["value"]), transform)
         title = "Uploaded query audio"
-    with st.expander("Query representation", expanded=True), st.container(key=PREFIX + "query_spectrogram"):
+    with section("Query representation", expanded=True, help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing.'), st.container(key=PREFIX + "query_spectrogram"):
         st.markdown("**Query spectrogram**")
         st.image(colourise(image), width=480, output_format="PNG")
         st.caption(f"{title} · {transforms.LABELS[transform]} · {seconds:.1f} s")
 
 
 def render(explorer, dataset_status):
-    """Person 3 entry point; reuses the shared Explorer, grid, playback and exports."""
+    """Vedant entry point; reuses the shared Explorer, grid, playback and exports."""
     state = {**default_view(), **st.session_state.get("spectro_view", {})}
     state.update(show_scores=False, tile_controls=True)
     st.session_state.spectro_view = state
@@ -119,9 +120,9 @@ def render(explorer, dataset_status):
         descriptor = descriptor_column.selectbox("Descriptor", descriptors.DESCRIPTORS,
                                              index=descriptors.DESCRIPTORS.index(current_d),
                                              format_func=descriptors.LABELS.get, key=PREFIX + "descriptor",
-                                             help="Pixels: pooled 32×64 intensities. PCA: frozen reduction of the full 128×256 tensor, retaining at least 95% reference variance.")
+                                             help="HOG pools oriented gradients; LBP pools local binary-pattern histograms. Pixels flattens pooled 32×64 intensities. PCA projects the full 128×256 tensor with a frozen reference model retaining at least 95% variance.")
         state["k"] = k_column.selectbox("Matches", [8, 16, 32, 64], key=PREFIX + "k",
-                                        index=[8, 16, 32, 64].index(state["k"]) if state["k"] in (8, 16, 32, 64) else 0)
+                                        index=[8, 16, 32, 64].index(state["k"]) if state["k"] in (8, 16, 32, 64) else 0, help='Maximum retrieved results retained after metadata filtering. This changes the visible result count, not the query vector or similarity metric.')
         state["model"] = f"{transform}_{descriptor}"
 
         # Refuse to show anything from a missing or stale cache.
@@ -132,8 +133,8 @@ def render(explorer, dataset_status):
             st.code("python extract_spectrograms.py", language="bash")
             return
         missing = len(explorer.tracks) - len(config["track_ids"])
-        st.caption(f"{len(config['track_ids']):,} songs · {matrix.shape[1]:,} features" +
-                   (f" · {missing} without features" if missing else ""))
+        if missing:
+            st.caption("Recordings with failed feature extraction are unavailable in this space.")
 
         from music_genome.settings import AUDIO_ENABLED
         mode = st.radio("Query source", ["Library song", "Audio file"] if AUDIO_ENABLED else ["Library song"], horizontal=True, key=PREFIX + "mode",
@@ -214,7 +215,7 @@ def render(explorer, dataset_status):
 
         # Enlarged spectrogram of the selected track with real axes.
         selected = explorer.lookup.get(state["selected_id"])
-        with st.expander("Selected song spectrogram", expanded=False):
+        with section("Selected song spectrogram", expanded=False, help='Display the selected recording’s time-frequency representation. Cached canonical tensors are used when audio is unavailable.'):
             if selected:
                 st.markdown(f"**{selected.label}** · {selected.artist or 'Artist unavailable'}")
                 try:
@@ -226,7 +227,7 @@ def render(explorer, dataset_status):
                             column.image(selected_image(explorer, selected, name)[0], width="stretch")
                 except (ValueError, OSError, RuntimeError) as exc:
                     st.info(f"Spectrogram plot unavailable: {exc}")
-        with st.expander("Download this view"):
+        with section("Download this view", help='CSV exports track metadata and available retrieval scores. PNG exports the currently rendered grid with the same cell ordering.'):
             csv_column, png_column = st.columns(2)
             csv_column.download_button("Results CSV", collection_csv(explorer, state), "spectrogram_collection.csv",
                                        mime="text/csv", width="stretch", key=PREFIX + "csv")
@@ -247,7 +248,7 @@ def render(explorer, dataset_status):
                          column_config={"Rank": st.column_config.NumberColumn(width=40),
                                         "Song": st.column_config.TextColumn(width=110),
                                         "Cosine": st.column_config.NumberColumn(width=65, format="%.3f")})
-            with st.expander("About these scores"):
+            with section("About these scores", help='Cosine is the dot product of L2-normalized vectors. Baseline cosines differ across models. Spectrogram CSLS changes ranking by subtracting neighbourhood-density offsets.'):
                 st.caption("Raw cosine is not a confidence percentage. CSLS (k=10) demotes hub tracks, "
                            "so ranking can differ from raw-cosine order.")
                 baseline = explorer.score_baseline(state["model"])
@@ -268,5 +269,5 @@ def render(explorer, dataset_status):
                 st.metric("Similarity", f"{details['cosine_similarity']:.3f}",
                           help=f"Rank {details['similarity_rank']} in {store.label(state['model'])}")
             st.button("Find similar spectrograms", on_click=query_selected, width="stretch", key=PREFIX + "find")
-            with st.expander("Track details"):
+            with section("Track details", help='Source identifiers, metadata, licence, excerpt boundaries and content hashes come from the shared manifest.'):
                 st.json({**details, "active_model": store.label(state["model"])})

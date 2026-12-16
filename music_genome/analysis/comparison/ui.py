@@ -1,11 +1,12 @@
 """Compare representation geometry against source genre labels."""
+from music_genome.ui.help import section, metric_help, METRICS
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
 from music_genome import handcrafted as hc
 from music_genome import handcrafted_eda as eda
-FAMILY_COLOURS = {'AI model (Person 1)': '#a78bfa', 'Handcrafted (Person 2)': '#4c9be8', 'Spectrogram (Person 3)': '#f2a65a'}
+FAMILY_COLOURS = {'AI model (Tejas)': '#a78bfa', 'Handcrafted (Aryan)': '#4c9be8', 'Spectrogram (Vedant)': '#f2a65a'}
 GREY = "#8a94a6"
 
 def _spaces(explorer, store):
@@ -18,7 +19,7 @@ def _spaces(explorer, store):
         except (ValueError, OSError):
             missing.append(name)
             continue
-        family = "Spectrogram (Person 3)" if name in spectro.REPRESENTATIONS else "AI model (Person 1)"
+        family = "Spectrogram (Vedant)" if name in spectro.REPRESENTATIONS else "AI model (Tejas)"
         label = spectro.label(name) if name in spectro.REPRESENTATIONS else name
         found[label] = (family, list(config.get("track_ids", explorer.ids)), matrix)
     return found, missing
@@ -38,7 +39,7 @@ def render_comparison(explorer, store):
         rows_hc = [store.row[i] for i in ids]
         distances = {"Handcrafted (all ingredients)": eda.combine(
             eda.group_distance_matrices(store.z[rows_hc], store.prep["group_scales"]), {g: 1 for g in hc.GROUPS})}
-        families = {"Handcrafted (all ingredients)": "Handcrafted (Person 2)"}
+        families = {"Handcrafted (all ingredients)": "Handcrafted (Aryan)"}
         for label, (family, space_ids, matrix) in spaces.items():
             where = {t: r for r, t in enumerate(space_ids)}
             distances[label], families[label] = eda.cosine_distance(matrix[[where[i] for i in ids]]), family
@@ -57,19 +58,25 @@ def render_comparison(explorer, store):
     # One bar per family's best version keeps the headline chart readable.
     best = {}
     for row in rows:
-        best.setdefault(row["name"] if row["family"] == "AI model (Person 1)" else row["family"], row)
+        best.setdefault(row["name"] if row["family"] == "AI model (Tejas)" else row["family"], row)
     shown = sorted(best.values(), key=lambda r: -r["precision"])
     winner = shown[0]
     st.write(f"Same test for every team member's representation, on the same **{memo['n']} songs**: "
              f"how many of each song's **{k} most similar songs** share its genre (precision@{k}).")
     a, b = st.columns(2)
-    a.metric(f"Best precision@{k}", winner["name"], f"{winner['precision']:.0%} vs {chance:.0%} random", delta_color="off")
+    a.metric(f"Best precision@{k}", winner["name"], help=METRICS["Genre precision@k"])
+    a.caption(f"{winner['precision']:.1%} same-genre neighbours · {chance:.1%} random baseline")
     top_cluster = max(rows, key=lambda r: r["ami"])
-    b.metric("Clusters closest to genres", top_cluster["name"],
-             f"AMI {top_cluster['ami']:.2f} · ARI {top_cluster['ari']:.2f}", delta_color="off")
-    with st.expander('Genre retrieval comparison', expanded=True):
+    b.metric("Best clustering agreement", top_cluster["name"],
+             help="Highest adjusted mutual information among all available spaces. " + METRICS["Adjusted mutual information"])
+    b.markdown(f"Adjusted mutual information: **{top_cluster['ami']:.3f}**",
+               help=METRICS["Adjusted mutual information"])
+    b.markdown(f"Adjusted Rand index: **{top_cluster['ari']:.3f}**",
+               help=METRICS["Adjusted Rand index"])
+    with section('Genre retrieval comparison', expanded=True, explain=True, help='Compare all spaces on the same common-ID sample using each representation’s declared distance. Precision counts same-genre neighbours, excluding self.'):
         frame = pd.DataFrame([{"name": r["name"], "score": r["precision"], "family": r["family"]} for r in shown] +
                              [{"name": "Random guess", "score": chance, "family": "Random"}])
+        metric_help('Genre precision@10', 'Random baseline')
         st.altair_chart(alt.Chart(frame).mark_bar(cornerRadiusEnd=4).encode(
             x=alt.X("score:Q", title=f"Same-genre songs among the {k} most similar", axis=alt.Axis(format="%")),
             y=alt.Y("name:N", sort="-x", title="Representation", axis=alt.Axis(labelLimit=240)),
@@ -80,13 +87,15 @@ def render_comparison(explorer, store):
             st.caption(f"Each genre has only a few songs here, so even a perfect representation could reach at most "
                        f"{memo['ceiling']:.0%} at precision@{k}.")
 
-    with st.expander('Clustering agreement', expanded=True):
+    with section('Clustering agreement', expanded=True, explain=True, help='Average-linkage clusters are compared with primary genres using adjusted Rand index and adjusted mutual information, which correct agreement for chance.'):
         st.markdown("**Do automatic clusters match the genres?**")
         st.caption(f"Each representation's songs are split into {memo['genres']} "
                    "groups automatically (no genre labels used), then compared with the real genres. "
-                   "**ARI** (adjusted Rand index) and **AMI** (adjusted mutual information): 0 = no better than random, 1 = perfect match.")
+                   "Adjusted Rand index compares song-pair groupings; adjusted mutual information measures shared information. "
+                   "For both, about 0 = chance-level agreement and 1 = perfect agreement; neither is accuracy.")
         frame = pd.DataFrame([{"name": r["name"], "metric": m, "score": r[key], "family": r["family"]}
-                              for r in shown for m, key in (("ARI", "ari"), ("AMI", "ami"))])
+                              for r in shown for m, key in (("Adjusted Rand index", "ari"), ("Adjusted mutual information", "ami"))])
+        metric_help('Adjusted Rand index', 'Adjusted mutual information')
         st.altair_chart(alt.Chart(frame).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X("score:Q", title="Agreement with genre labels (0 = random, 1 = perfect)"),
             y=alt.Y("name:N", sort=[r["name"] for r in sorted(shown, key=lambda r: -r["ami"])], title="Representation",
@@ -94,14 +103,15 @@ def render_comparison(explorer, store):
             yOffset="metric:N", color=alt.Color("metric:N", title=None, legend=alt.Legend(orient="bottom"),
                                                  scale=alt.Scale(range=["#4c9be8", "#f2a65a"])),
             tooltip=["name", "metric", alt.Tooltip("score:Q", format=".3f")]), width="stretch")
-    with st.expander("All representations"):
+    with section("All representations", help='Inspect retrieval precision, clustering agreement and genre silhouette for each available representation on the same evaluation sample.'):
+        metric_help('Genre precision@k', 'Adjusted Rand index', 'Adjusted mutual information', 'Genre silhouette')
         st.dataframe([{"Representation": r["name"], "Made by": r["family"], f"Precision@{k}": r["precision"],
-                       "ARI": r["ari"], "AMI": r["ami"], "Genre cluster score": r["silhouette"]} for r in rows],
+                       "Adjusted Rand index": r["ari"], "Adjusted mutual information": r["ami"], "Genre silhouette": r["silhouette"]} for r in rows],
                      hide_index=True,
                      column_config={f"Precision@{k}": st.column_config.ProgressColumn(min_value=0, max_value=1, format="percent"),
-                                    "ARI": st.column_config.NumberColumn(format="%+.3f"),
-                                    "AMI": st.column_config.NumberColumn(format="%+.3f"),
-                                    "Genre cluster score": st.column_config.NumberColumn(format="%+.2f")})
+                                    "Adjusted Rand index": st.column_config.NumberColumn(format="%+.3f", help=METRICS["Adjusted Rand index"]),
+                                    "Adjusted mutual information": st.column_config.NumberColumn(format="%+.3f", help=METRICS["Adjusted mutual information"]),
+                                    "Genre silhouette": st.column_config.NumberColumn(format="%+.2f", help=METRICS["Genre silhouette"])})
         if memo["missing"]:
             st.caption("Not computed yet: " + ", ".join(memo["missing"]))
     if memo["n"] < 200:

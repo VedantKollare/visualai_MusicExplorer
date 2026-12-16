@@ -1,20 +1,20 @@
 # File contribution map
 
-## Shared representation-only distribution — Person 1 integration
+## Shared representation-only distribution — Tejas integration
 
-`music_genome/portable/{database,bundle,prompts}.py`, `scripts/representations.py`, `scripts/check_portable.py`, `tests/test_portable.py` and `docs/REPRESENTATION_BUNDLE.md` add the SQLite storage/export/read workflow. Shared settings, Streamlit views, tile selection/playback and foundation analysis adapters make existing features usable without recordings/model weights. Person 2's measured features and Person 3's descriptor/tensor/PCA contents retain their original attribution; this integration packages their exact caches and preserves their existing metrics/preprocessing.
+`music_genome/portable/{database,bundle,prompts}.py`, `scripts/representations.py`, `scripts/check_portable.py`, `tests/test_portable.py` and `docs/REPRESENTATION_BUNDLE.md` add the SQLite storage/export/read workflow. Shared settings, Streamlit views, tile selection/playback and foundation analysis adapters make existing features usable without recordings/model weights. Aryan's measured features and Vedant's descriptor/tensor/PCA contents retain their original attribution; this integration packages their exact caches and preserves their existing metrics/preprocessing.
 
 This map distinguishes original implementations from later integration; a shared file is not an independent contribution by every collaborator. The Git history remains the source for individual commits.
 
-- **Person 1 — Tejas Rao:** the foundation/shared baseline (`e3c100f`) and subsequent shared UI, Atlas, data preparation, query-preview and full-catalog integration.
-- **Person 2 — Aryan:** original handcrafted implementation (`3e6ff2b`, `3399b8c`). Person 1 later extends these files; the original method remains Person 2's contribution.
-- **Person 3 — Vedant:** spectrogram implementation and analysis commits on `feature/person-3-spectrogram` (`474f5fd` through `3cf4b25`). His source and docs are available when that branch is checked out.
+- **Tejas — Tejas Rao:** the foundation/shared baseline (`e3c100f`) and subsequent shared UI, Atlas, data preparation, query-preview and full-catalog integration.
+- **Aryan — Aryan:** original handcrafted implementation (`3e6ff2b`, `3399b8c`). Tejas later extends these files; the original method remains Aryan's contribution.
+- **Vedant — Vedant:** spectrogram implementation and analysis commits on `feature/person-3-spectrogram` (`474f5fd` through `3cf4b25`). His source and docs are available when that branch is checked out.
 
-The inventory includes the Person 3 branch so its contribution is visible before it is integrated into `main`. It does not imply that every listed file already exists on every branch. Audio, model weights and generated feature caches are deliberately excluded.
+The inventory includes the Vedant branch so its contribution is visible before it is integrated into `main`. It does not imply that every listed file already exists on every branch. Audio, model weights and generated feature caches are deliberately excluded.
 
-Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md), and [Person 3](README_PERSON_3.md). Shared setup: [README](README.md).
+Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Vedant](README_VEDANT.md). Shared setup: [README](README.md).
 
-## Person 1 — Tejas Rao
+## Tejas — Tejas Rao
 
 | File | Contribution / attribution |
 | --- | --- |
@@ -22,7 +22,7 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 | `.streamlit/config.toml` | Shared Streamlit theme. |
 | `COLLABORATOR_NOTES.md` | Collaboration contract |
 | `CONTRIBUTIONS.md` | File ownership and shared-file extensions. |
-| `README_PERSON_1.md` | Foundation/shared implementation guide. |
+| `README_TEJAS.md` | Foundation/shared implementation guide. |
 | `app_gradio.py` | Lecture-style clickable canvas with shared retrieval and selected-track playback. |
 | `app_native.py` | Native Python explorer: standard-library local server, independent of UI frameworks. |
 | `docs/DATA.md` | Common FMA catalog |
@@ -31,7 +31,7 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 | `docs/FMA_DOWNLOAD.md` | Shared FMA Small download |
 | `docs/FMA_PILOT.md` | FMA Small pilot |
 | `docs/INTERFACES.md` | Grid and interface feature |
-| `docs/PERSON_1_ACCEPTANCE.md` | Revised Person 1 acceptance audit |
+| `docs/PERSON_1_ACCEPTANCE.md` | Revised Tejas acceptance audit |
 | `docs/SIMILARITY_DIAGNOSTIC.md` | Raw MERT similarity diagnostic |
 | `docs/UI_EXPERIMENTS.md` | Lecture-inspired exploration controls |
 | `docs/VALIDATION.md` | Validation scope |
@@ -98,24 +98,24 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 | `tests/test_tile_player.py` | Verify canvas/control alignment without requiring a browser runtime. |
 | `validate_local.py` | Check real cached features and query preprocessing; do not infer retrieval quality. |
 
-## Person 2 — Aryan, with Person 1 integration
+## Aryan — Aryan, with Tejas integration
 
 | File | Contribution / attribution |
 | --- | --- |
-| `README_PERSON_2.md` | Handcrafted representation structure, queries and setup. |
-| `music_genome/handcrafted.py` | Person 2: interpretable handcrafted descriptors, frozen preprocessing and weighted group distance. |
-| `music_genome/ui/handcrafted.py` | Person 2 (Aryan): handcrafted-descriptor querying view. |
-| `scripts/handcrafted.py` | Person 2: build the handcrafted-feature cache for a dataset, without touching the shared entry points. |
-| `tests/test_handcrafted.py` | Person 2 handcrafted descriptors: synthetic fixtures only, no dataset needed. |
+| `README_ARYAN.md` | Handcrafted representation structure, queries and setup. |
+| `music_genome/handcrafted.py` | Aryan: interpretable handcrafted descriptors, frozen preprocessing and weighted group distance. |
+| `music_genome/ui/handcrafted.py` | Aryan (Aryan): handcrafted-descriptor querying view. |
+| `scripts/handcrafted.py` | Aryan: build the handcrafted-feature cache for a dataset, without touching the shared entry points. |
+| `tests/test_handcrafted.py` | Aryan handcrafted descriptors: synthetic fixtures only, no dataset needed. |
 
-## Person 3 — Vedant
+## Vedant — Vedant
 
 | File | Contribution / attribution |
 | --- | --- |
-| `app_gradio_spectrogram.py` | Person 3 Gradio app: spectrogram tiles, HOG/LBP retrieval and enlarged time-frequency plots. |
-| `app_native_spectrogram.py` | Person 3 native desktop app (Tkinter + Pillow) over the shared Explorer and spectrogram caches. |
-| `docs/SPECTROGRAM.md` | Person 3: Spectrogram-based computer vision |
-| `docs/SPECTROGRAM_ANALYSIS.md` | Person 3 meta-analysis: what the six spectrogram spaces retrieve |
+| `app_gradio_spectrogram.py` | Vedant Gradio app: spectrogram tiles, HOG/LBP retrieval and enlarged time-frequency plots. |
+| `app_native_spectrogram.py` | Vedant native desktop app (Tkinter + Pillow) over the shared Explorer and spectrogram caches. |
+| `docs/SPECTROGRAM.md` | Vedant: Spectrogram-based computer vision |
+| `docs/SPECTROGRAM_ANALYSIS.md` | Vedant meta-analysis: what the six spectrogram spaces retrieve |
 | `docs/images/spectro_analysis_agreement.png` | spectro analysis agreement — generated visual evidence. |
 | `docs/images/spectro_analysis_genres.png` | spectro analysis genres — generated visual evidence. |
 | `docs/images/spectro_analysis_hubness.png` | spectro analysis hubness — generated visual evidence. |
@@ -123,21 +123,21 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 | `docs/images/spectro_analysis_retrieval.png` | spectro analysis retrieval — generated visual evidence. |
 | `docs/images/spectro_analysis_robustness.png` | spectro analysis robustness — generated visual evidence. |
 | `docs/images/spectro_analysis_robustness_csls.png` | spectro analysis robustness csls — generated visual evidence. |
-| `extract_spectrograms.py` | Person 3 offline extraction: feature images for STFT/Mel/CQT, then HOG and LBP caches. |
-| `music_genome/spectro/__init__.py` | Person 3: time-frequency images and classical image descriptors for retrieval. |
+| `extract_spectrograms.py` | Vedant offline extraction: feature images for STFT/Mel/CQT, then HOG and LBP caches. |
+| `music_genome/spectro/__init__.py` | Vedant: time-frequency images and classical image descriptors for retrieval. |
 | `music_genome/spectro/analysis.py` | Meta-analysis metrics for the six spectrogram spaces. Pure functions; no UI, no caching. |
 | `music_genome/spectro/descriptors.py` | HOG and LBP descriptors computed on the uint8 feature image, never on a plot. |
 | `music_genome/spectro/display.py` | Display-only rendering: spectrogram tiles and the enlarged plot with real axes. |
 | `music_genome/spectro/native_audio.py` | One local audio player for the native app: decode via the shared loader, play a WAV. |
 | `music_genome/spectro/store.py` | Versioned caches for spectrogram feature images and their six descriptor spaces. |
 | `music_genome/spectro/transforms.py` | Turn one canonical excerpt into STFT, log-Mel and CQT arrays and feature images. |
-| `music_genome/ui/spectrogram.py` | Person 3 integration point: implement on feature/person-3-spectrogram. |
-| `scripts/spectro_analysis.py` | Person 3 meta-analysis of the six spectrogram spaces (reads caches; never re-extracts the corpus). |
+| `music_genome/ui/spectrogram.py` | Vedant integration point: implement on feature/person-3-spectrogram. |
+| `scripts/spectro_analysis.py` | Vedant meta-analysis of the six spectrogram spaces (reads caches; never re-extracts the corpus). |
 | `tests/test_spectro_analysis.py` | Meta-analysis metrics on tiny hand-checked fixtures. |
-| `tests/test_spectrogram.py` | Person 3 checks (P3-T1 to P3-T7) on synthetic signals; mechanics only, not retrieval quality. |
-| `tests/test_spectrogram_interfaces.py` | Person 3 interfaces: Gradio and native handlers share one Explorer and agree on results. |
+| `tests/test_spectrogram.py` | Vedant checks (P3-T1 to P3-T7) on synthetic signals; mechanics only, not retrieval quality. |
+| `tests/test_spectrogram_interfaces.py` | Vedant interfaces: Gradio and native handlers share one Explorer and agree on results. |
 
-## Shared files extended by Person 3
+## Shared files extended by Vedant
 
 | File | Contribution / attribution |
 | --- | --- |
@@ -155,16 +155,16 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 
 | File | Contribution / attribution |
 | --- | --- |
-| `Music_Genome_Project_Brief.md` | Provided brief/specification; integration edits are maintained by Person 1. |
-| `Visual_Intelligence_Studio_Mini_Project_Assignment_Final.pdf` | Provided brief/specification; integration edits are maintained by Person 1. |
-| `detailed_divisions/Music_Genome_Person_1_Foundation_Models_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Person 1. |
-| `detailed_divisions/Music_Genome_Person_2_Handcrafted_Features_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Person 1. |
-| `detailed_divisions/Music_Genome_Person_3_Spectrogram_Vision_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Person 1. |
+| `Music_Genome_Project_Brief.md` | Provided brief/specification; integration edits are maintained by Tejas. |
+| `Visual_Intelligence_Studio_Mini_Project_Assignment_Final.pdf` | Provided brief/specification; integration edits are maintained by Tejas. |
+| `detailed_divisions/Music_Genome_Person_1_Foundation_Models_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
+| `detailed_divisions/Music_Genome_Person_2_Handcrafted_Features_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
+| `detailed_divisions/Music_Genome_Person_3_Spectrogram_Vision_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
 | `ideas.md` | User-curated planning notes; left untouched by integration. |
 
 ## Shared-file details
 
-| File | Person 3 extension to Person 1's baseline |
+| File | Vedant extension to Tejas's baseline |
 | --- | --- |
 | `music_genome/explorer.py` | Spectrogram store/encoder adapters, subset ID handling, CSLS-aware ranking and thumbnail callbacks |
 | `music_genome/grid.py` | Optional square-card renderer, while retaining one ordering/traversal/click map |
@@ -175,17 +175,17 @@ Individual guides: [Person 1](README_PERSON_1.md), [Person 2](README_PERSON_2.md
 | `tests/test_interfaces.py` | Spectrogram subtab state and missing-cache integration checks |
 | `README.md` | Original link to the implemented Spectrogram view; now consolidated into the shared project guide |
 
-Person 1's later edits in Person 2's files add atomic/resumable parallel full-catalog extraction, cache validation, content-cached upload features, separate query/result fingerprints, control explanations, reset behaviour and regression tests. `scripts/check_handcrafted.py` is a Person 1 integration check.
+Tejas's later edits in Aryan's files add atomic/resumable parallel full-catalog extraction, cache validation, content-cached upload features, separate query/result fingerprints, control explanations, reset behaviour and regression tests. `scripts/check_handcrafted.py` is a Tejas integration check.
 
 AI assistance is disclosed in the individual guides. Perceptual evaluation, reports and showcase submissions remain each person's responsibility; implementation checks and another contributor's reported research results must not be presented as one's own study.
 
 ## STFT UI integration follow-up
 
-Person 1 integration on the Person 3 branch sets STFT + HOG as the shared Streamlit subtab default, aligns `music_genome/ui/spectrogram.py` and `app_streamlit.py` with the main UI, preserves safe query-upload replacement/reset behaviour, and adds `scripts/validate_spectrograms.py` and `scripts/check_spectrogram_ui.py`. `music_genome/runner.py` exposes these checks as `spectro-validate` and `spectro-browser`. The original transforms, HOG/LBP descriptors, CSLS policy and cache schema remain Person 3's implementation.
+Tejas integration on the Vedant branch sets STFT + HOG as the shared Streamlit subtab default, aligns `music_genome/ui/spectrogram.py` and `app_streamlit.py` with the main UI, preserves safe query-upload replacement/reset behaviour, and adds `scripts/validate_spectrograms.py` and `scripts/check_spectrogram_ui.py`. `music_genome/runner.py` exposes these checks as `spectro-validate` and `spectro-browser`. The original transforms, HOG/LBP descriptors, CSLS policy and cache schema remain Vedant's implementation.
 
 ## Query pictures and tensor/PCA descriptors
 
-The current Person 3 branch adds a visible query spectrogram for library and uploaded audio, direct pooled-intensity vectors, and reference-fitted PCA of full 128×256 tensors. These are shared integration additions (Tejas/Codex) built on Vedant's numerical transforms, cache adapters and shared ranking interface.
+The current Vedant branch adds a visible query spectrogram for library and uploaded audio, direct pooled-intensity vectors, and reference-fitted PCA of full 128×256 tensors. These are shared integration additions (Tejas/Codex) built on Vedant's numerical transforms, cache adapters and shared ranking interface.
 
 | Files | Addition |
 | --- | --- |
@@ -197,13 +197,13 @@ The current Person 3 branch adds a visible query spectrogram for library and upl
 | `scripts/validate_spectrograms.py`, `scripts/check_spectrogram_ui.py` | PCA/corpus invariants and real query-picture/playback checks |
 | `scripts/spectro_analysis.py` | Frozen PCA projection for perturbed queries |
 | `tests/test_spectrogram.py`, `tests/test_interfaces.py` | Reconstruction variance, frozen model, direct intensities and UI retention checks |
-| `README_PERSON_3.md`, `README.md` | Individual guide and explicit Person 3 file contribution table |
+| `README_VEDANT.md`, `README.md` | Individual guide and explicit Vedant file contribution table |
 
-See [README_PERSON_3.md](README_PERSON_3.md) for the complete original-versus-integration breakdown. The earlier six-space study is preserved as Person 3's reported work and is not claimed as evaluation of the new representations.
+See [README_VEDANT.md](README_VEDANT.md) for the complete original-versus-integration breakdown. The earlier six-space study is preserved as Vedant's reported work and is not claimed as evaluation of the new representations.
 
 ## Panel workspace and extended Atlas integration
 
-Tejas/Codex shared integration adds `music_genome/ui/workspace.py`, `music_genome/ui/fullscreen.js` and `scripts/check_workspace.py`. The three querying views now reuse these panel controls, query collapse and fullscreen; `app_streamlit.py` puts Spectrogram first. Image-only spectrogram cards remain in Person 3's display module, while hover/focus metadata and playback use the existing shared tile component.
+Tejas/Codex shared integration adds `music_genome/ui/workspace.py`, `music_genome/ui/fullscreen.js` and `scripts/check_workspace.py`. The three querying views now reuse these panel controls, query collapse and fullscreen; `app_streamlit.py` puts Spectrogram first. Image-only spectrogram cards remain in Vedant's display module, while hover/focus metadata and playback use the existing shared tile component.
 
 `music_genome/atlas_sources.py`, `projections.py`, `atlas_media.py`, `ui/atlas.py`, `scripts/prepare_atlas.py`, `scripts/check_atlas.py` and Atlas/interface tests extend the common map pipeline to MERT and all spectrogram descriptors. This is shared UI/map integration over each person's existing feature extractor, not new authorship of those representations.
 
@@ -211,7 +211,7 @@ Tejas/Codex shared integration adds `music_genome/ui/workspace.py`, `music_genom
 
 ## Foundation Analysis and analysis router
 
-Tejas/Codex adds `music_genome/analysis/foundation/{metrics,language,ui}.py`, `scripts/analyse_foundation.py`, `scripts/check_analysis.py`, `tests/test_foundation_analysis.py` and `docs/FOUNDATION_ANALYSIS.md`. Geometry, full-catalog retrieval/hubness, artist-disjoint prediction and CLAP language correspondence use existing frozen feature caches. Person 2’s comparison/ablation code moves into separate comparison/handcrafted analysis folders, retaining compatibility imports and original attribution. Its comparison now uses a declared seeded 1,500-song sample to bound memory. The common router is `ui/eda.py`; fullscreen controls were removed from the workspace.
+Tejas/Codex adds `music_genome/analysis/foundation/{metrics,language,ui}.py`, `scripts/analyse_foundation.py`, `scripts/check_analysis.py`, `tests/test_foundation_analysis.py` and `docs/FOUNDATION_ANALYSIS.md`. Geometry, full-catalog retrieval/hubness, artist-disjoint prediction and CLAP language correspondence use existing frozen feature caches. Aryan’s comparison/ablation code moves into separate comparison/handcrafted analysis folders, retaining compatibility imports and original attribution. Its comparison now uses a declared seeded 1,500-song sample to bound memory. The common router is `ui/eda.py`; fullscreen controls were removed from the workspace.
 
 ## Foundation semantic and listening experiments
 

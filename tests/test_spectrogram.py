@@ -1,4 +1,4 @@
-"""Person 3 checks (P3-T1 to P3-T7) on synthetic signals; mechanics only, not retrieval quality."""
+"""Vedant checks (P3-T1 to P3-T7) on synthetic signals; mechanics only, not retrieval quality."""
 import json
 
 import numpy as np

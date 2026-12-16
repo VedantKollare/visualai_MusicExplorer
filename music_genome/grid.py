@@ -96,9 +96,8 @@ def metadata_card(track, rank=None, score=None, selected=False, highlighted=Fals
     draw = ImageDraw.Draw(image)
     colour = "#71e2c0" if selected else "#e5b66a" if highlighted else "#34465d"
     draw.rounded_rectangle((1, 1, TILE - 2, TILE - 2), radius=12, outline=colour, width=3)
-    draw.text((14, 13), track.track_id, font=font(12), fill="#71e2c0")
     title = textwrap.wrap(track.label, width=20)[:3]
-    draw.multiline_text((14, 37), "\n".join(title), font=font(16), fill="#ffffff", spacing=3)
+    draw.multiline_text((14, 22), "\n".join(title), font=font(16), fill="#ffffff", spacing=3)
     draw.text((14, 107), (track.artist or "Artist unavailable")[:25], font=font(12), fill="#c0cede")
     tags = ", ".join((track.genre_tags or ()) + (track.instrument_tags or ()) + (track.mood_tags or ())) or "Tags unavailable"
     draw.multiline_text((14, 129), "\n".join(textwrap.wrap(tags, 28)[:2]), font=font(11), fill="#c0cede")

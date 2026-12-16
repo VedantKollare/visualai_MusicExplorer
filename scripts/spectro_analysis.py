@@ -1,4 +1,4 @@
-"""Person 3 meta-analysis of the six spectrogram spaces (reads caches; never re-extracts the corpus).
+"""Vedant meta-analysis of the six spectrogram spaces (reads caches; never re-extracts the corpus).
 
   python scripts/fma.py spectro-analysis                 # retrieval, agreement, structure, hubness
   python scripts/fma.py spectro-analysis --robustness 200  # plus perturbation robustness on 200 queries

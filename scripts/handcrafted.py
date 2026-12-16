@@ -1,4 +1,4 @@
-"""Person 2: build the handcrafted-feature cache for a dataset, without touching the shared entry points.
+"""Aryan: build the handcrafted-feature cache for a dataset, without touching the shared entry points.
 
     python scripts/handcrafted.py extract --workers 4
     python scripts/handcrafted.py validate

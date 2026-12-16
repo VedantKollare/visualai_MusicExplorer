@@ -22,7 +22,7 @@ def run(dataset):
                 "browser": ["scripts/check_tile_playback.py", "--url", "http://127.0.0.1:8502",
                             "--screenshot", dataset + ".png"],
                 "native": ["app_native.py"], "gradio": ["app_gradio.py"],
-                # Person 3 spectrogram prong.
+                # Vedant spectrogram prong.
                 "spectro-extract": ["extract_spectrograms.py"],
                 "spectro-gradio": ["app_gradio_spectrogram.py"],
                 "spectro-native": ["app_native_spectrogram.py"],

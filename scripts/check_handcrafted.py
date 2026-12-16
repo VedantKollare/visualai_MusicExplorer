@@ -27,6 +27,7 @@ def main():
         page = browser.new_page(viewport={"width": 1600, "height": 1400})
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(args.url, wait_until="domcontentloaded")
+        page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
         expect(page.get_by_role("tab", name="Handcrafted", exact=True)).to_be_visible(timeout=60000)
         page.get_by_role("tab", name="Handcrafted", exact=True).click()
         expect(page.get_by_text(f"{len(tracks):,} songs · 115 features", exact=True)).to_be_visible(timeout=60000)

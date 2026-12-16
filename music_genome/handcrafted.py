@@ -1,4 +1,4 @@
-"""Person 2: interpretable handcrafted descriptors, frozen preprocessing and weighted group distance.
+"""Aryan: interpretable handcrafted descriptors, frozen preprocessing and weighted group distance.
 
 Pipeline: audio -> raw descriptors (6 named groups) -> median impute -> log for skewed columns
 -> standardise with reference statistics -> per-group RMS distance / calibration -> weighted sum.

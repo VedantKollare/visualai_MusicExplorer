@@ -1,4 +1,4 @@
-"""Person 2 (Aryan): ablation study of the handcrafted descriptor groups.
+"""Aryan (Aryan): ablation study of the handcrafted descriptor groups.
 
 Question: which musical ingredient (rhythm, harmony, timbre, ...) finds same-genre songs best?
 Score = genre precision@k: for every song, the share of its k nearest neighbours (itself excluded)

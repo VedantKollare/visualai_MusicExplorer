@@ -57,6 +57,7 @@ def test_streamlit_canvas_query_layout_and_reset(tracks, monkeypatch):
     monkeypatch.setattr(controller, "Explorer", lambda catalog=None: explorer)
     monkeypatch.setattr(dataset, "load_manifest", lambda: tracks)
     app = AppTest.from_file(str(ROOT / "app_streamlit.py"))
+    app.session_state["main_tab"] = "Querying / Exploring"
     app.session_state["representation_tab"] = "Foundation models"
     app.run(timeout=30)
     assert not app.exception
@@ -119,6 +120,7 @@ def test_streamlit_tabs_skip_inactive_views_and_retain_foundation_query(tracks, 
     calls = []
     monkeypatch.setattr(atlas, "render", lambda value: calls.append(value))
     app = AppTest.from_file(str(ROOT / "app_streamlit.py"))
+    app.session_state["main_tab"] = "Querying / Exploring"
     app.session_state["representation_tab"] = "Foundation models"
     app.run(timeout=30)
     app.radio[0].set_value("Library song").run()
@@ -129,7 +131,7 @@ def test_streamlit_tabs_skip_inactive_views_and_retain_foundation_query(tracks, 
     app.run()
     assert not app.exception and "Handcrafted representations" in [node.value for node in app.subheader]
     assert not app.selectbox and not calls
-    # Person 3's view keeps its own namespaced state and asks for a rebuild when caches are missing.
+    # Vedant's view keeps its own namespaced state and asks for a rebuild when caches are missing.
     app.session_state["representation_tab"] = "Spectrogram"
     app.run()
     assert not app.exception and not calls
@@ -142,6 +144,7 @@ def test_streamlit_tabs_skip_inactive_views_and_retain_foundation_query(tracks, 
     app.session_state["main_tab"] = "Analysis"
     app.run()
     assert not app.exception and len(calls) == 1
+    app.session_state["main_tab"] = "Querying / Exploring"
     app.session_state["main_tab"] = "Querying / Exploring"
     app.session_state["representation_tab"] = "Foundation models"
     app.run()

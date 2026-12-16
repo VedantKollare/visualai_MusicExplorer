@@ -1,4 +1,4 @@
-# Revised Person 1 acceptance audit
+# Revised Tejas acceptance audit
 
 This checklist tracks the revised specification against executable evidence. Pending items are not claims of completion. All 8,000 FMA Small originals are downloaded and checksum-verified; preparation produced 7,988 usable tracks and an inventory recording all 12 exclusions. Both full model caches are built and real-data validation passed. The earlier FMA pilot remains separate.
 
@@ -24,6 +24,6 @@ Final research experiments, human studies, model fine-tuning, the other students
 
 ## Shared workspace update
 
-Streamlit now has one Querying / Exploring tab with Foundation models, Handcrafted and Spectrogram subtabs. Person 2 and Person 3 replace their assigned modular placeholders on feature branches. Embedding EDA remains a placeholder.
+Streamlit now has one Querying / Exploring tab with Foundation models, Handcrafted and Spectrogram subtabs. Aryan and Vedant replace their assigned modular placeholders on feature branches. Embedding EDA remains a placeholder.
 
 The separate CLAP Embedding Atlas uses Apple's official Streamlit component with cached full-catalog UMAP/t-SNE layouts. Chromium verified clicked-point thumbnail/audio ID agreement, play/pause/resume, hidden-tab playback stopping and return to the foundation grid with no page errors. Projection caches preserve source fingerprints and settings. See [Atlas design and reproduction](EMBEDDING_ATLAS.md). This addition is Streamlit-only.

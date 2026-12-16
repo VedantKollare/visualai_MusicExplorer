@@ -17,7 +17,7 @@ RRF_K = 60  # standard reciprocal rank fusion constant (Cormack et al., 2009)
 # ---------- scoring ----------
 
 def handcrafted_scores(z_rows, z_all, groups, scales, weights=None):
-    """Minus Person 2's weighted calibrated group RMS distance, for a block of query rows.
+    """Minus Aryan's weighted calibrated group RMS distance, for a block of query rows.
 
     distance = sum_g w_g * sqrt(mean_j (q_j - x_j)^2 over group g) / scale_g, with w summing to 1.
     Identical to music_genome.handcrafted.weighted_rank, computed for many queries at once.

@@ -1,4 +1,5 @@
 """Apple Embedding Atlas over selectable reference representations."""
+from music_genome.ui.help import section
 import pandas as pd
 import streamlit as st
 
@@ -62,11 +63,11 @@ def render(explorer):
     # Every representation uses the same map, cache and point-media pipeline.
     source_control, method_control = st.columns(2, vertical_alignment="bottom")
     name = source_control.selectbox("Representation", REPRESENTATIONS, format_func=representation_label,
-                                   key="atlas_representation")
-    method = method_control.radio("Projection", ["UMAP", "t-SNE"], horizontal=True, key="atlas_method")
-    with st.expander("Projection settings"):
+                                   key="atlas_representation", help='Choose the feature matrix projected by UMAP or t-SNE. Cosine is used for learned/spectrogram vectors and Euclidean distance for frozen standardized handcrafted features.')
+    method = method_control.radio("Projection", ["UMAP", "t-SNE"], horizontal=True, key="atlas_method", help="UMAP optimizes a low-dimensional neighbour graph; t-SNE matches pairwise neighbourhood probabilities. Distances on either map approximate the original space and use different coordinate scales.")
+    with section("Projection settings", help='UMAP preserves a local neighbour graph; t-SNE matches pairwise neighbourhood probabilities. Two-dimensional distances approximate the original feature-space geometry.'):
         with st.form("atlas_settings"):
-            seed = st.number_input("Projection seed", value=42, min_value=0, step=1)
+            seed = 42
             neighbors, min_dist, perplexity = 15, .1, 30
             if method == "UMAP":
                 neighbors = st.slider("Neighbors", 5, 50, 15)
@@ -102,10 +103,10 @@ def render(explorer):
               "audio": {"renderer": "audio", "display": "full"},
               "title": {"display": "hidden"}, "artist": {"display": "hidden"},
               "description": {"display": "hidden"}, "x": {"display": "hidden"}, "y": {"display": "hidden"},
-              "__row_index__": {"display": "hidden"}}
+              "__row_index__": {"display": "hidden"}, "track_id": {"display": "hidden"}}
     if not AUDIO_ENABLED:
         styles.pop("audio")
-    st.caption(f"{len(frame):,} songs · {matrix.shape[1]} features")
+    st.caption("Reference map", help=f"{len(frame):,} songs projected from {matrix.shape[1]} features. The projection seed is fixed for reproducibility.")
     # Empty labels work with the pinned component version.
     embedding_atlas(frame, x="x", y="y", text="description", labels=[],
                     show_table=False, show_charts=False, point_size=3,

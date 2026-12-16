@@ -83,7 +83,8 @@ def check_browser(url, tracks):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
-        expect(page.get_by_text("Audio-free catalog:", exact=False)).to_be_visible(timeout=60000)
+        page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
+        expect(page.get_by_text("Representations-only mode", exact=False)).to_be_visible(timeout=60000)
         for name in ("Spectrogram", "Foundation models", "Handcrafted"):
             page.get_by_role("tab", name=name, exact=True).click()
             field = page.get_by_role("combobox", name="Choose a library song", exact=True)
@@ -112,10 +113,12 @@ def check_browser(url, tracks):
         expect(page.get_by_role("combobox", name="Song to steer", exact=True)).to_be_visible(timeout=30000)
         page.get_by_role("button", name="Retrieve steered neighbours", exact=True).click()
         expect(page.locator('[data-testid="stException"]')).to_have_count(0)
+        page.get_by_role("tab", name="Foundation models", exact=True).click()
         page.get_by_role("tab", name="Language correspondence", exact=True).click()
         expect(page.get_by_text("Zero-shot balanced accuracy", exact=True)).to_be_visible(timeout=30000)
-        page.get_by_role("tab", name="Artist-disjoint probe", exact=True).click()
+        page.get_by_role("tab", name="Genre prediction", exact=True).click()
         expect(page.get_by_text("Balanced accuracy", exact=True)).to_be_visible()
+        page.get_by_role("tab", name="Vector navigation", exact=True).click()
         page.get_by_role("tab", name="MERT", exact=True).click()
         expect(page.get_by_role("button", name="Build retrieved-song bridge", exact=True)).to_be_visible(timeout=30000)
         expect(page.get_by_role("tab", name="Language correspondence", exact=True)).to_have_count(0)
@@ -124,7 +127,7 @@ def check_browser(url, tracks):
         page.get_by_role("tab", name="Representation comparison", exact=True).click()
         expect(page.get_by_role("heading", name="Which representation groups genres best?", exact=True)).to_be_visible(timeout=60000)
         page.get_by_role("tab", name="Embedding Atlas", exact=True).click()
-        expect(page.get_by_text("7,988 songs · 512 features", exact=True)).to_be_visible(timeout=60000)
+        expect(page.get_by_text("Reference map", exact=True)).to_be_visible(timeout=60000)
         expect(page.locator('[data-testid="stException"]')).to_have_count(0)
         expect(page.locator("audio")).to_have_count(0)
         assert not errors, errors

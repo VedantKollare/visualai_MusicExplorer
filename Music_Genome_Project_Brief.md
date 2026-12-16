@@ -44,7 +44,7 @@ This brief defines the implementation scope and technical context for a coding a
 
 ## 3. Three-person methodological split
 
-### Person 1 — Foundation model-based musical retrieval
+### Tejas — Foundation model-based musical retrieval
 
 **Objective:** Represent music using pretrained audio models that capture learned musical and semantic characteristics. Enable both example-based and natural-language music search.
 
@@ -60,10 +60,10 @@ This brief defines the implementation scope and technical context for a coding a
 
 #### Visual representation
 
-- Display square metadata cards for Person 1, as requested for the initial implementation. Use the actual title, artist, tags and excerpt duration where available.
+- Display square metadata cards for Tejas, as requested for the initial implementation. Use the actual title, artist, tags and excerpt duration where available.
 - Provide the dedicated representation explorer in the Embedding Atlas tab described in Section 8, with cached UMAP and t-SNE layouts.
 - Show track metadata, model selection, similarity rank and similarity score when an item is selected.
-- Retrieval is driven by learned audio embeddings, not by the metadata card's pixels. Person 3 uses spectrogram thumbnails.
+- Retrieval is driven by learned audio embeddings, not by the metadata card's pixels. Vedant uses spectrogram thumbnails.
 
 #### Querying
 
@@ -77,7 +77,7 @@ This brief defines the implementation scope and technical context for a coding a
 
 Python, PyTorch, Hugging Face Transformers, CLAP-compatible inference library, NumPy, scikit-learn, optional FAISS.
 
-### Person 2 — Handcrafted musical and acoustic feature explorer
+### Aryan — Handcrafted musical and acoustic feature explorer
 
 **Objective:** Build an interpretable music representation using explicit signal-processing and music-information-retrieval descriptors. Allow users to define which aspects of musical similarity matter to them.
 
@@ -121,7 +121,7 @@ Example: retrieve music with similar rhythmic properties to a reference track wh
 
 Python, librosa, SciPy, NumPy, Pandas, scikit-learn, Matplotlib.
 
-### Person 3 — Spectrogram-based computer vision and retrieval
+### Vedant — Spectrogram-based computer vision and retrieval
 
 **Objective:** Treat audio similarity as an image-analysis problem by transforming raw waveforms into time-frequency images and applying classical or learned visual feature extraction.
 
@@ -305,17 +305,17 @@ This section records the current integration direction and takes precedence over
 
 ```text
 Querying / Exploring
-  Foundation models     # Person 1: existing CLAP/MERT querying and grid
-  Handcrafted           # Person 2: measured features and query/result fingerprints
-  Spectrogram           # Person 3: placeholder, collaborator implementation
+  Foundation models     # Tejas: existing CLAP/MERT querying and grid
+  Handcrafted           # Aryan: measured features and query/result fingerprints
+  Spectrogram           # Vedant: placeholder, collaborator implementation
 Embedding Atlas         # CLAP / Handcrafted selector; UMAP and t-SNE
 Embedding EDA           # Placeholder for later embedding analysis
 ```
 
 - The existing querying/exploring UI belongs only in the Foundation models subtab.
-- Person 2 implements `music_genome/ui/handcrafted.py`; Person 3 implements `music_genome/ui/spectrogram.py`. Both export `render(explorer, dataset_status)`. Replace the placeholder body with the actual prong; do not add a second application shell.
+- Aryan implements `music_genome/ui/handcrafted.py`; Vedant implements `music_genome/ui/spectrogram.py`. Both export `render(explorer, dataset_status)`. Replace the placeholder body with the actual prong; do not add a second application shell.
 - Keep prong-specific controls/state namespaced. Reuse the common catalog, stable IDs, ordering/placement, query-reference preview and audio helpers. All ordering methods within a prong must follow the same cohesive function pipeline.
-- Person 3 must use the spectrogram itself as its thumbnail. Person 1 uses square metadata thumbnails. Empty placeholders must remain visibly unavailable rather than returning fabricated features or results.
+- Vedant must use the spectrogram itself as its thumbnail. Tejas uses square metadata thumbnails. Empty placeholders must remain visibly unavailable rather than returning fabricated features or results.
 - Hidden tabs must not run inference or expensive projections. Switching views stops hidden playback while retaining the active query data.
 
 ### Representation explorer in Embedding Atlas
@@ -349,11 +349,11 @@ Stop the current Streamlit processes during this reorganization. `python scripts
 
 ### Readmes and default Atlas colours
 
-Use `README.md` as the shared project guide, `README_PERSON_1.md` for foundation/shared work, `README_PERSON_2.md` for the exact handcrafted representation structure, and `CONTRIBUTIONS.md` for file attribution including shared-file extensions. Preserve each collaborator's original commit history when integrating branches. Atlas defaults to colouring points by the supplied top-level genre in every representation and projection; keep the complete genre list as metadata.
+Use `README.md` as the shared project guide, `README_TEJAS.md` for foundation/shared work, `README_ARYAN.md` for the exact handcrafted representation structure, and `CONTRIBUTIONS.md` for file attribution including shared-file extensions. Preserve each collaborator's original commit history when integrating branches. Atlas defaults to colouring points by the supplied top-level genre in every representation and projection; keep the complete genre list as metadata.
 
 ### Spectrogram query picture and tensor descriptors
 
-In the Spectrogram subtab, show the active library/upload query's spectrogram beside its reference controls, retaining it when a result is selected. Offer direct spectrogram-intensity pixels and corpus-fitted PCA beside HOG/LBP. PCA should reduce the complete canonical numerical tensor to a one-dimensional feature vector retaining at least 95% of reference variance; use the same frozen mean/basis for queries. This PCA is a retrieval representation, separate from 2D Atlas layout. Document Person 3's representations and file contributions in `README_PERSON_3.md` and the shared project README.
+In the Spectrogram subtab, show the active library/upload query's spectrogram beside its reference controls, retaining it when a result is selected. Offer direct spectrogram-intensity pixels and corpus-fitted PCA beside HOG/LBP. PCA should reduce the complete canonical numerical tensor to a one-dimensional feature vector retaining at least 95% of reference variance; use the same frozen mean/basis for queries. This PCA is a retrieval representation, separate from 2D Atlas layout. Document Vedant's representations and file contributions in `README_VEDANT.md` and the shared project README.
 
 ### Panel workspace and complete representation Atlas
 

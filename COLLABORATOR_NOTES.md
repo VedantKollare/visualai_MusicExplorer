@@ -28,9 +28,9 @@ The full FMA Small download has been approved. Collaborators should run `python3
 
 The full FMA corpus uses `data/fma_small` and `cache/fma_small`; run it through `scripts/fma.py`. The earlier pilot uses `data/fma_pilot` and `cache/fma_pilot` through `scripts/fma_pilot.py`. Both launchers call the same shared runner and core pipeline. `MUSIC_GENOME_DATA` and `MUSIC_GENOME_CACHE` configure the shared pipeline; model weights remain shared. FMA IDs use the stable `fma_` namespace. Preserve unknown instrument/mood labels as JSON `null`, show them as unavailable, and offer only supported tag groups. Play the supplied MP3 clips directly with the correct MIME type. Do not add duplicate WAV files or dataset-specific retrieval/layout functions.
 
-Person 1 uses square metadata cards, with selection, ranked similarity and excerpt playback. Person 2 should implement its own interpretable feature fingerprint. **Person 3 must use the spectrogram itself as the thumbnail**, consistently switching the thumbnail and matching feature representation together. Keep numeric spectrograms separate from decorated display images.
+Tejas uses square metadata cards, with selection, ranked similarity and excerpt playback. Aryan should implement its own interpretable feature fingerprint. **Vedant must use the spectrogram itself as the thumbnail**, consistently switching the thumbnail and matching feature representation together. Keep numeric spectrograms separate from decorated display images.
 
-The common data contract and architecture can guide collaboration. Each student must still implement, explore, report and disclose their individual contribution. Do not submit copies of this Person 1 app as the other two prongs. Record collaborator names, disciplines and contributions before submission.
+The common data contract and architecture can guide collaboration. Each student must still implement, explore, report and disclose their individual contribution. Do not submit copies of this Tejas app as the other two prongs. Record collaborator names, disciplines and contributions before submission.
 
 
 ## Feature branches and subtab ownership
@@ -41,13 +41,13 @@ Every collaborator must work on a Git feature branch. Do not work directly on `m
 git switch main
 git pull --ff-only
 git switch -c feature/person-2-handcrafted
-# Person 3 uses feature/person-3-spectrogram.
-# Person 1 uses feature/person-1-foundation.
+# Vedant uses feature/person-3-spectrogram.
+# Tejas uses feature/person-1-foundation.
 ```
 
 Commit your code/tests/documentation, push your feature branch and open a pull request for review. Coordinate shared-core changes in the PR rather than implementing alternate ordering or playback engines. Never commit data, model weights, generated feature/projection caches or virtual environments. Preserve each person's contribution history and individual assignment deliverables.
 
-The Streamlit shell is `app_streamlit.py`. Existing CLAP/MERT exploration is in `music_genome/ui/foundation.py`. Person 2 owns `music_genome/ui/handcrafted.py`; Person 3 must replace `music_genome/ui/spectrogram.py`. Both modules expose `render(explorer, dataset_status)` and appear under **Querying / Exploring**. Use separate widget/state prefixes for your prong and reuse the common IDs, filtering, ordering/placement and query-preview helpers. Person 3's thumbnail must remain the spectrogram itself.
+The Streamlit shell is `app_streamlit.py`. Existing CLAP/MERT exploration is in `music_genome/ui/foundation.py`. Aryan owns `music_genome/ui/handcrafted.py`; Vedant must replace `music_genome/ui/spectrogram.py`. Both modules expose `render(explorer, dataset_status)` and appear under **Querying / Exploring**. Use separate widget/state prefixes for your prong and reuse the common IDs, filtering, ordering/placement and query-preview helpers. Vedant's thumbnail must remain the spectrogram itself.
 
 The **Embedding Atlas** tab is separate and offers CLAP and Handcrafted reference features through Apple's Streamlit component. Projection code, lazy media endpoints and the UI live in `projections.py`, `atlas_media.py` and `ui/atlas.py`. Atlas uses its native image/audio detail renderers; the query/grid views keep the shared playback controller. Tab changes stop hidden playback. Do not duplicate Atlas in Gradio/native in this phase. **Embedding EDA** remains a placeholder in `ui/eda.py`.
 
@@ -69,7 +69,7 @@ Keep the active query's spectrogram visible for both library and upload input, i
 
 The Descriptor dropdown includes direct 4×4-pooled pixels and PCA of the complete 128×256 tensor. PCA is fitted only on reference songs, with a separate saved mean/basis per transform and ≥95% explained variance before final L2 normalisation. Queries and perturbations reuse that model; never fit PCA on an upload or use the Atlas 2D projection as a retrieval descriptor. Use `--features-only --descriptors pixels pca` to extend existing images without touching audio or legacy descriptor arrays.
 
-Person 3's individual guide and file contribution table live in `README_PERSON_3.md` and are linked from the project README. Preserve the distinction between the original Person 3 implementation and later shared integration additions.
+Vedant's individual guide and file contribution table live in `README_VEDANT.md` and are linked from the project README. Preserve the distinction between the original Vedant implementation and later shared integration additions.
 
 ## Shared panel workspace and extended Atlas
 
@@ -81,7 +81,7 @@ Atlas offers CLAP, MERT, Handcrafted and all twelve spectrogram spaces through `
 
 ## Analysis organisation
 
-The top-level Analysis tab has lazy CLAP, MERT, Representation comparison and Handcrafted ablation subtabs. Keep each study under `music_genome/analysis/<study>/`, with pure metrics separate from UI. Existing spectrogram analysis was already modular and remains in place. Old handcrafted imports remain compatibility adapters; preserve Person 2’s authorship. Every analysis heading must provide a short `help` tooltip stating its question, metric, sample/split and limitations. The fullscreen button has been removed.
+The top-level Analysis tab has lazy CLAP, MERT, Representation comparison and Handcrafted ablation subtabs. Keep each study under `music_genome/analysis/<study>/`, with pure metrics separate from UI. Existing spectrogram analysis was already modular and remains in place. Old handcrafted imports remain compatibility adapters; preserve Aryan’s authorship. Every analysis heading must provide a short `help` tooltip stating its question, metric, sample/split and limitations. The fullscreen button has been removed.
 
 Prepare foundation studies with `scripts/analyse_foundation.py`; UI reruns read a provenance-checked report without loading weights. CLAP text must use the same pinned checkpoint as reference audio. MERT has no aligned text encoder. Separate in-corpus genre diagnostics from artist-disjoint predictive evaluation. English descriptive prompts without independent instrument/mood labels are qualitative examples. Do not alter query vectors when diagnosing geometry.
 

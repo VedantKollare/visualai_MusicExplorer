@@ -1,14 +1,16 @@
 # Meta-analysis across representations: agreement, what each space notices, and fusion
 
-Person 3 (Vedant). This study compares the project's three prongs on the same songs:
+Open **Analysis → Meta-analysis** in Streamlit for native fusion comparisons first, followed by hoverable agreement and attribute heatmaps. The fusion panel contains the original comparison and the additional three-spectrogram / spectrogram-plus-handcrafted comparison. See [the fusion extension](META_FUSION_EXTENSION.md) for those results and the extended disagreement analysis. Full Shapley, cost, disagreement and genre-specific results remain in this report. The UI works in representations-only mode.
+
+Vedant (Vedant). This study compares the project's three prongs on the same songs:
 
 | Space | Owner | What it is | Dimensions |
 | --- | --- | --- | --- |
-| STFT+PCA | Person 3 | Linear-frequency spectrogram picture, compressed with PCA (95% variance) | 743 |
-| Mel+PCA | Person 3 | Mel-scale spectrogram picture, compressed with PCA | 1,882 |
-| CQT+PCA | Person 3 | Musical-pitch (constant-Q) spectrogram picture, compressed with PCA | 1,803 |
-| CLAP | Person 1 | Pretrained audio-language neural network (`laion/larger_clap_general`) | 512 |
-| Handcrafted | Person 2 | 115 named descriptors in six groups (rhythm, harmony, timbre, dynamics, texture, repetition) | 115 |
+| STFT+PCA | Vedant | Linear-frequency spectrogram picture, compressed with PCA (95% variance) | 743 |
+| Mel+PCA | Vedant | Mel-scale spectrogram picture, compressed with PCA | 1,882 |
+| CQT+PCA | Vedant | Musical-pitch (constant-Q) spectrogram picture, compressed with PCA | 1,803 |
+| CLAP | Tejas | Pretrained audio-language neural network (`laion/larger_clap_general`) | 512 |
+| Handcrafted | Aryan | 115 named descriptors in six groups (rhythm, harmony, timbre, dynamics, texture, repetition) | 115 |
 
 All results use the **7,987 FMA Small songs** that every space holds (one song has no spectrogram).
 CLAP and Handcrafted caches come from Tejas's extraction, unchanged.
@@ -25,7 +27,7 @@ Each line is short enough to use as the hover text behind a "?" icon in the UI.
 
 | Term | Hover text | The math, in one line |
 | --- | --- | --- |
-| Similarity score | How alike two songs are in one space. Higher means more alike. | Cosine of the two vectors; for Handcrafted, minus Person 2's weighted group distance. |
+| Similarity score | How alike two songs are in one space. Higher means more alike. | Cosine of the two vectors; for Handcrafted, minus Aryan's weighted group distance. |
 | Precision@10 (P@10) | Of the 10 recommended songs, how many share the query's genre. | Same-genre songs in the top 10 ÷ 10. 4 matches gives 0.4. |
 | Same artist excluded | Songs by the query's own artist are hidden, so a space cannot score by finding the same band. | Same-artist songs get a score of minus infinity before ranking. |
 | Chance level | What P@10 a random recommender would get. | Share of eligible songs in the query's genre, about **0.123** here. |
@@ -41,7 +43,7 @@ Each line is short enough to use as the hover text behind a "?" icon in the UI.
 
 ## How the comparison was run
 
-- **One scoring rule per space.** Each space ranks with its own score: plain cosine for the four vector spaces, and Person 2's weighted group distance with equal group weights for Handcrafted. The spectrogram apps add a CSLS hub correction; it is switched off here so that every space is ranked the same way.
+- **One scoring rule per space.** Each space ranks with its own score: plain cosine for the four vector spaces, and Aryan's weighted group distance with equal group weights for Handcrafted. The spectrogram apps add a CSLS hub correction; it is switched off here so that every space is ranked the same way.
 - **Queries.** Questions 1 and 2 use **50 query songs**, chosen with a fixed seed and spread evenly across the 8 genres (6 or 7 each). Question 3 uses **every song** as a query.
 - **Relevance.** A recommendation counts as correct when it shares the query's top-level genre. Genre is a coarse stand-in for "sounds similar"; see the limitations.
 
@@ -91,9 +93,9 @@ A random recommender would give Spearman 0 and a top-10 overlap of **0.0006**.
 
 ## Question 2: What does each space notice?
 
-For each query, each space's similarity to every other song was compared, using Spearman, with how close the two songs are in one musical aspect, measured by Person 2's descriptors. A positive number means the space calls songs similar when they are close in that aspect. Zero means the space ignores it.
+For each query, each space's similarity to every other song was compared, using Spearman, with how close the two songs are in one musical aspect, measured by Aryan's descriptors. A positive number means the space calls songs similar when they are close in that aspect. Zero means the space ignores it.
 
-The aspects are Person 2's six groups plus four single descriptors: tempo (BPM), onset rate (notes or hits per second), brightness (spectral centroid) and loudness range.
+The aspects are Aryan's six groups plus four single descriptors: tempo (BPM), onset rate (notes or hits per second), brightness (spectral centroid) and loudness range.
 
 ![What each space notices](images/meta_q2_notices.png)
 
@@ -260,5 +262,9 @@ CLAP gives the best P@10 at about half a second per song. Every team that includ
 | --- | --- |
 | `music_genome/meta.py` | Pure functions: scoring, rank fusion, P@10/mAP, Spearman, top-10 overlap, bootstrap, Holm, Shapley |
 | `scripts/meta_analysis.py` | Loads the five caches, runs Questions 1 to 3, writes results and figures |
-| `tests/test_meta.py` | Checks Handcrafted scores match Person 2's ranking, joined vectors equal averaged cosine, rank fusion, metrics, Shapley and Holm |
+| `tests/test_meta.py` | Checks Handcrafted scores match Aryan's ranking, joined vectors equal averaged cosine, rank fusion, metrics, Shapley and Holm |
 | `docs/images/meta_*.png` | The seven figures above |
+
+The UI heatmaps read numeric measurements from `music_genome/analysis/meta/agreement_results.json`. Reproduce that snapshot with `.venv/bin/python scripts/prepare_meta_ui.py`; it uses the same 50-query study functions and validated feature stores.
+
+The original fusion comparison uses exact numeric estimates in `original_fusion_results.json`. Regenerate it with `.venv/bin/python scripts/prepare_fusion_ui.py`.

@@ -1,9 +1,10 @@
-"""Person 2 (Aryan): handcrafted-descriptor querying view.
+"""Aryan (Aryan): handcrafted-descriptor querying view.
 
 Owns its own state ("hc_" prefix) and calls only music_genome.handcrafted plus the shared, unmodified
 helpers: filter_tracks/ordered_ids (via handcrafted.collection), render_grid, render_canvas,
 render_query_preview, Explorer.song_choices/audio_query/tag_choices and grid_png.
 """
+from music_genome.ui.help import section
 import math
 import tempfile
 import uuid
@@ -35,7 +36,7 @@ DEFAULTS = {"order": "Original", "layout": "Raster", "seed": 42, "columns": 4, "
 
 def render_fingerprint(heading, label, values, missing, key):
     """Query and selected-song strips share the same scale, groups and legend."""
-    with st.expander("Query representation" if heading == "Query fingerprint" else heading, expanded=heading == "Query fingerprint"), st.container(key=key):
+    with section("Query representation" if heading == "Query fingerprint" else heading, expanded=heading == "Query fingerprint", help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing. Fingerprints clip standardized values to ±3 for display only; missing measurements are imputed using the frozen reference median.'), st.container(key=key):
         st.markdown(f"**{heading}**")
         st.image(hc.fingerprint_image(values, missing), width="stretch")
         st.caption(label, help="Blue = below corpus average; red = above; grey = imputed. "
@@ -43,7 +44,7 @@ def render_fingerprint(heading, label, values, missing, key):
 
 
 def render(explorer, dataset_status):
-    """Person 2 entry point."""
+    """Aryan entry point."""
     st.subheader("Handcrafted representations")
     try:
         if st.session_state.get("hc_store_for") is not explorer:
@@ -55,7 +56,6 @@ def render(explorer, dataset_status):
     state = {**DEFAULTS, **st.session_state.get("hc_view", {})}
     st.session_state.hc_view = state
     st.session_state.setdefault("hc_order", state["order"])
-    st.caption(f"{len(store.ids):,} songs · {len(hc.FEATURE_NAMES)} features")
     if store.spec["failed_tracks"]:
         st.info(f"{store.spec['failed_tracks']} catalog songs have no handcrafted features; extraction reasons are recorded locally.")
 
@@ -133,7 +133,7 @@ def render(explorer, dataset_status):
 
     collection_controls(explorer, state, "hc_", reset_controls, "Reset query and filters", matches=True)
     weights_panel, ranges_panel = st.columns(2)
-    with weights_panel, st.expander("Matching weights", expanded=False):
+    with weights_panel, section("Matching weights", expanded=False, help='The query distance is the weighted mean of six calibrated group RMS distances. Weights are nonnegative and normalized to sum to one.'):
         with st.form("hc_weights_form"):
             proposed = {g: st.slider(f"{g.title()} — {GROUP_HELP[g]}", 0.0, 3.0, float(state["weights"][g]), 0.25,
                                      key=f"hc_w_{g}", help=GROUP_EXPLANATION[g]) for g in hc.GROUPS}
@@ -145,7 +145,7 @@ def render(explorer, dataset_status):
         total = sum(state["weights"].values())
         st.caption("Effective: " + ", ".join(f"{g} {w / total:.0%}" for g, w in state["weights"].items()))
     with ranges_panel:
-        with st.expander("Attribute ranges (raw values)", expanded=bool(state["attribute_ranges"])):
+        with section("Attribute ranges (raw values)", expanded=bool(state["attribute_ranges"]), help='Restrict tracks using original measured attributes before ranking. Missing estimates fail the relevant range filter.'):
             ranges = {}
             for label, name in hc.ATTRIBUTES.items():
                 column = store.raw[:, hc.FEATURE_NAMES.index(name)]
@@ -187,7 +187,7 @@ def render(explorer, dataset_status):
             z, _, missing = store.fingerprint(selected)
             render_fingerprint("Selected song fingerprint", explorer.lookup[selected].label,
                                z, missing, "hc_selected_fingerprint")
-        with st.expander("Download this view"):
+        with section("Download this view", help='CSV exports track metadata and available retrieval scores. PNG exports the currently rendered grid with the same cell ordering.'):
             a, b = st.columns(2)
             a.download_button("Results CSV", hc.results_csv(explorer.lookup, ids, matches, state),
                               "handcrafted_results.csv", mime="text/csv", key="hc_csv")
@@ -214,7 +214,7 @@ def render(explorer, dataset_status):
                              column_config={"Contribution": st.column_config.NumberColumn(format="%.3f")})
             if selected in store.row:
                 _, raw, missing = store.fingerprint(selected)
-                with st.expander("Measured values"):
+                with section("Measured values", help='Inspect the raw descriptor values and units before imputation and frozen reference scaling.'):
                     shown = [n for n in hc.FEATURE_NAMES if not any(s in n for s in ("mfcc", "chroma", "tonnetz", "contrast", "tempogram"))]
                     st.dataframe([{"Descriptor": n, "Value": None if missing[hc.FEATURE_NAMES.index(n)] else
                                    float(raw[hc.FEATURE_NAMES.index(n)]), "Unit": hc.unit_of(n)} for n in shown], hide_index=True)

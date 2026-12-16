@@ -75,3 +75,26 @@ def test_stratified_queries_spread_over_genres():
     counts = sorted(np.unique(labels[chosen], return_counts=True)[1].tolist())
     assert len(set(chosen.tolist())) == 10 and counts == [3, 3, 4]
     assert np.array_equal(chosen, meta.stratified_queries(labels, 10, seed=3))
+
+
+def test_fusion_precision_mode_preserves_scores_and_tracks_team_neighbours():
+    """Skipping full-ranking AP must preserve precision and the extended top-ten comparisons."""
+    from scripts.meta_analysis import run_fusion, SPACES
+
+    rng = np.random.default_rng(42)
+    ids = [f"track_{i}" for i in range(16)]
+    vectors = {name: unit(rng.normal(size=(16, 115))) for name in SPACES}
+    groups = handcrafted.group_indices()
+    scales = dict.fromkeys(groups, 1)
+    labels = np.array(["A", "B"] * 8)
+    artists = np.array(ids)
+    team = frozenset(["stft_pca", "mel_pca", "cqt_pca", "Handcrafted"])
+    _, expected, ap, _, _ = run_fusion(ids, vectors, groups, scales, labels, artists, teams=[team])
+    tops = {}
+    _, actual, omitted, _, _ = run_fusion(ids, vectors, groups, scales, labels, artists,
+                                         teams=[team], include_ap=False, team_tops=tops)
+    assert ap and omitted == {}
+    for method in ("concat", "rrf"):
+        np.testing.assert_array_equal(actual[method][team], expected[method][team])
+        assert tops[method, team].shape == (16, 10)
+        assert all(i not in neighbours for i, neighbours in enumerate(tops[method, team]))
