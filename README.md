@@ -76,12 +76,14 @@ Open **http://127.0.0.1:8502**.
 
 | View | What it provides |
 | --- | --- |
-| Dataset (opens first) | Corpus description, metadata scope, preparation overview and dataset EDA |
+| Dataset (opens first) | Corpus description; artist/album concentration, genre overlap, secondary tags and cached acoustic EDA |
 | Querying / Exploring → Foundation models | CLAP descriptions, library/upload audio queries, tile playback and side-panel cosine scores |
 | Querying / Exploring → Handcrafted | Weighted descriptor queries, attribute ranges and separate query/result fingerprints |
 | Querying / Exploring → Spectrogram | STFT/PCA by default; HOG/LBP and direct pixels selectable, with visible query spectrograms and tile playback |
 | Embedding Atlas | CLAP/MERT/Handcrafted and all spectrogram spaces, UMAP/t-SNE, genre colours, thumbnails and audio |
 | Analysis | Foundation models → CLAP/MERT → Vector navigation, genre prediction and language correspondence; handcrafted ablation, stability, meta-analysis and representation comparison |
+
+[Dataset EDA methods](docs/DATASET_EDA.md) describe the counts, acoustic summaries and sampling limits.
 
 Spectrogram is the first querying subtab. All three explorers use the same full-width workspace with independent Collection, Grid layout and Layout experiments panels. Search inputs and query representations can collapse without resetting the query. Spectrogram tiles contain only the picture; song names and playback appear on hover or keyboard focus, and remain available on touch screens.
 

@@ -1,4 +1,4 @@
-"""Dataset introduction and metadata exploration in one tab."""
+"""Dataset introduction, composition and cached acoustic exploration in one tab."""
 import streamlit as st
 
 from music_genome.settings import DATA
