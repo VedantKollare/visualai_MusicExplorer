@@ -3,7 +3,7 @@
 .embedding-atlas-root:has(> .p-2.border img[src*="/thumbnail/"]) {
   padding: 12px 12px 12px 36px;
 }
-/* Fade only the picture and card surface; text and audio controls stay readable. */
+/* The popup surface stays translucent; its picture and controls stay opaque. */
 .embedding-atlas-root > .p-2.border:has(img[src*="/thumbnail/"]) {
   background: rgb(255 255 255 / 32%) !important;
   backdrop-filter: none !important;
@@ -16,5 +16,17 @@
   width: 176px;
   height: 176px;
   object-fit: contain;
-  opacity: .55;
+  opacity: 1;
 }
+
+/* Replace Atlas's interface accent without recolouring genre categories. */
+:host, .embedding-atlas-root {
+ --color-blue-50:#e5efcf;--color-blue-100:#d2e8d8;--color-blue-400:#a6d4b8;--color-blue-500:#87bda1;--color-blue-600:#658e7b;--color-blue-800:#34544f;--color-blue-950:#162b28;
+ --color-slate-50:#f2f0e9;--color-slate-100:#e5e9e2;--color-slate-200:#d1dcd6;--color-slate-300:#b8c7c3;--color-slate-400:#9db4ab;--color-slate-500:#779087;--color-slate-600:#49635b;--color-slate-700:#344a42;--color-slate-800:#1b3029;--color-slate-900:#14251f;--color-slate-950:#101d18;
+ --font-sans:'Source Sans',system-ui,sans-serif;
+}
+.embedding-atlas-root button {accent-color:#a6d4b8;}
+.embedding-atlas-root input {accent-color:#a6d4b8;}
+
+/* Keep the embedded frame on the same surface palette as the app. */
+.embedding-atlas-root {border:1px solid #34484d;border-radius:12px;overflow:hidden;}

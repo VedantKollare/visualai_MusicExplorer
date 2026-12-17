@@ -10,6 +10,7 @@ from music_genome.explorer import Explorer
 from music_genome.settings import DATA, AUDIO_ENABLED
 from music_genome.tile_player import render_playback_guard
 from music_genome.ui.about import about_tab
+from music_genome.ui import navigation
 from music_genome.ui import atlas, eda, foundation, handcrafted, spectrogram, dataset
 
 st.set_page_config(page_title="Sound Atlas", page_icon="♫", layout="wide", initial_sidebar_state="collapsed")
@@ -49,26 +50,35 @@ st.title("Sound Atlas")
 if not AUDIO_ENABLED:
     st.info("Representations-only mode supports library queries, saved CLAP descriptions, vector labs and analysis. Audio playback and uploads require the full setup.")
 
+# Retain the active page when upgrading an open session.
+if st.session_state.get("main_tab")=="Navigate":
+    st.session_state.main_tab="Similarity paths"
+
 # Hidden views do not run inference, projection work or their sidebar controls.
-dataset_tab, querying, embedding_map, embedding_eda = st.tabs(
-    ["Dataset", "Querying / Exploring", "Embedding Atlas", "Analysis"], key="main_tab", on_change="rerun")
+dataset_tab, querying, embedding_map, navigating, embedding_eda = st.tabs(
+    ["Dataset", "Querying / Exploring", "Embedding Atlas", "Similarity paths", "Analysis"], key="main_tab", on_change="rerun")
 if querying.open:
     with querying, st.container(key="explorer_workspace"):
         about_tab('Querying / Exploring', 'Browse the same library through three representations. Choose a query, inspect its neighbours and listen from the tiles. Ordering ranks songs; traversal only places that sequence on the grid.')
-        vision, learned, acoustic = st.tabs(
-            ["Spectrogram", "Foundation models", "Handcrafted"], key="representation_tab", on_change="rerun")
-        if learned.open:
-            with learned:
-                activate("query/foundation")
-                foundation.render(explorer, status)
-        if acoustic.open:
-            with acoustic:
-                activate("query/handcrafted")
-                handcrafted.render(explorer, status)
-        if vision.open:
-            with vision:
-                activate("query/spectrogram")
-                spectrogram.render(explorer, status)
+        # A single selector switches modules while preserving each view's query state.
+        representations = {
+            'Spectrogram': ('query/spectrogram', spectrogram),
+            'Handcrafted': ('query/handcrafted', handcrafted),
+            'Foundation models': ('query/foundation', foundation),
+        }
+        representation=st.session_state.setdefault('representation_tab','Spectrogram')
+        st.session_state._representation_picker_rendered=False
+        view, module = representations[representation]
+        activate(view)
+        module.render(explorer, status)
+        # Keep switching available even if a missing cache prevents a view from opening.
+        if not st.session_state._representation_picker_rendered:
+            st.selectbox('Representation',list(representations),key='representation_tab',width=420)
+if navigating.open:
+    with navigating:
+        activate('navigate')
+        navigation.render(explorer)
+
 if embedding_map.open:
     with embedding_map:
         about_tab('Embedding Atlas', 'Inspect two-dimensional projections of the cached representations, coloured by primary genre. Select a point for metadata and playback. Projection distances approximate, but do not replace, distances in the original feature space.')

@@ -49,3 +49,11 @@ def metric_help(*names):
     with st.container(horizontal=True, gap='medium'):
         for name in names:
             st.caption(name, help=METRICS[name])
+
+
+@contextmanager
+def question_section(question, *, help, results='Results', expanded=True):
+    """Keep the question visible while results, methods and takeaway collapse together."""
+    st.subheader(question, help=help)
+    with section(results, help=help, expanded=expanded, explain=True):
+        yield

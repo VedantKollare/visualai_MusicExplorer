@@ -1,4 +1,5 @@
 """Compare representation geometry against source genre labels."""
+from music_genome.ui.takeaway import takeaway
 from music_genome.ui.help import section, metric_help, METRICS
 import altair as alt
 import numpy as np
@@ -6,7 +7,7 @@ import pandas as pd
 import streamlit as st
 from music_genome import handcrafted as hc
 from music_genome import handcrafted_eda as eda
-FAMILY_COLOURS = {'AI model (Tejas)': '#b6a7cb', 'Handcrafted (Aryan)': '#91b8c8', 'Spectrogram (Vedant)': '#ddc49a'}
+FAMILY_COLOURS = {'Foundation models': '#b6a7cb', 'Handcrafted': '#91b8c8', 'Spectrogram': '#ddc49a'}
 GREY = "#8a94a6"
 
 def _spaces(explorer, store):
@@ -19,14 +20,13 @@ def _spaces(explorer, store):
         except (ValueError, OSError):
             missing.append(name)
             continue
-        family = "Spectrogram (Vedant)" if name in spectro.REPRESENTATIONS else "AI model (Tejas)"
+        family = "Spectrogram" if name in spectro.REPRESENTATIONS else "Foundation models"
         label = spectro.label(name) if name in spectro.REPRESENTATIONS else name
         found[label] = (family, list(config.get("track_ids", explorer.ids)), matrix)
     return found, missing
 
 
 def render_comparison(explorer, store):
-    st.subheader("Which representation groups genres best?", help="Same seeded sample (at most 1,500 common, labelled songs) for all spaces. Precision@10 excludes self. ARI/AMI compare average-linkage clusters with source genres; silhouette uses genre labels and each declared distance. These descriptive, in-sample scores are not held-out classification accuracy. Selecting the best spectrogram variant is exploratory.")
     memo = st.session_state.setdefault("hc_compare_memo", {})
     if memo.get("_store") is not store:
         spaces, missing = _spaces(explorer, store)
@@ -39,7 +39,7 @@ def render_comparison(explorer, store):
         rows_hc = [store.row[i] for i in ids]
         distances = {"Handcrafted (all groups)": eda.combine(
             eda.group_distance_matrices(store.z[rows_hc], store.prep["group_scales"]), {g: 1 for g in hc.GROUPS})}
-        families = {"Handcrafted (all groups)": "Handcrafted (Aryan)"}
+        families = {"Handcrafted (all groups)": "Handcrafted"}
         for label, (family, space_ids, matrix) in spaces.items():
             where = {t: r for r, t in enumerate(space_ids)}
             distances[label], families[label] = eda.cosine_distance(matrix[[where[i] for i in ids]]), family
@@ -58,27 +58,27 @@ def render_comparison(explorer, store):
     # One bar per family's best version keeps the headline chart readable.
     best = {}
     for row in rows:
-        best.setdefault(row["name"] if row["family"] == "AI model (Tejas)" else row["family"], row)
+        best.setdefault(row["name"] if row["family"] == "Foundation models" else row["family"], row)
     shown = sorted(best.values(), key=lambda r: -r["precision"])
     winner = shown[0]
-    st.write(f"Same test for every team member's representation, on the same **{memo['n']} songs**: "
+    st.write(f"Same test for every representation, on the same **{memo['n']} songs**: "
              f"how many of each song's **{k} most similar songs** share its genre (precision@{k}).")
     top_cluster = max(rows, key=lambda r: r["ami"])
-    a, b = st.columns(2)
-    with a.container(border=True):
+    a, b = st.columns(2, border=True)
+    with a:
         st.markdown('**Most genre-consistent neighbours**')
         st.markdown('### ' + winner['name'])
-        st.caption(f"Precision@{k}: {winner['precision']:.1%} · random retrieval: {chance:.1%}", help=METRICS['Genre precision@k'])
+        precision, random = st.columns(2)
+        precision.metric(f'Precision@{k}', f"{winner['precision']:.1%}", help=METRICS['Genre precision@k'])
+        random.metric('Random baseline', f'{chance:.1%}', help=METRICS['Random baseline'])
         st.caption('This measures local label consistency, not overall musical similarity.')
-    with b.container(border=True):
+    with b:
         st.markdown('**Closest cluster-to-genre agreement**')
         st.markdown('### ' + top_cluster['name'])
         ami, ari = st.columns(2)
         ami.metric('AMI', f"{top_cluster['ami']:.3f}", help=METRICS['Adjusted mutual information'])
         ari.metric('ARI', f"{top_cluster['ari']:.3f}", help=METRICS['Adjusted Rand index'])
         st.caption('Selected by AMI. Both measures correct for chance: 0 is chance-level, 1 is identical grouping.')
-        if abs(top_cluster['ami']) < .15 and abs(top_cluster['ari']) < .15:
-            st.caption('Here both scores are near zero: even the highest-scoring partition aligns weakly with the genre labels.')
     with section('Genre retrieval comparison', expanded=True, explain=True, help='Compare all spaces on the same common-ID sample using each representation’s declared distance. Precision counts same-genre neighbours, excluding self.'):
         frame = pd.DataFrame([{"name": r["name"], "score": r["precision"], "family": r["family"]} for r in shown] +
                              [{"name": "Random guess", "score": chance, "family": "Random"}])
@@ -110,10 +110,10 @@ def render_comparison(explorer, store):
             yOffset="metric:N", color=alt.Color("metric:N", title=None, legend=alt.Legend(orient="bottom"),
                                                  scale=alt.Scale(range=["#91b8c8", "#ddc49a"])),
             tooltip=["name", "metric", alt.Tooltip("score:Q", format=".3f")]), width="stretch")
-    st.caption(f"The highest adjusted mutual information is {top_cluster['ami']:.3f}. Values close to zero mean automatic clusters only weakly reproduce the supplied genre partition.")
+        takeaway(f"The highest adjusted mutual information is {top_cluster['ami']:.3f}. Values close to zero mean automatic clusters only weakly reproduce the supplied genre partition.")
     with section("All representations", help='Inspect retrieval precision, clustering agreement and genre silhouette for each available representation on the same evaluation sample.'):
         metric_help('Genre precision@k', 'Adjusted Rand index', 'Adjusted mutual information', 'Genre silhouette')
-        st.dataframe([{"Representation": r["name"], "Made by": r["family"], f"Precision@{k}": r["precision"],
+        st.dataframe([{"Representation": r["name"], "Family": r["family"], f"Precision@{k}": r["precision"],
                        "Adjusted Rand index": r["ari"], "Adjusted mutual information": r["ami"], "Genre silhouette": r["silhouette"]} for r in rows],
                      hide_index=True,
                      column_config={f"Precision@{k}": st.column_config.ProgressColumn(min_value=0, max_value=1, format="percent"),
@@ -129,6 +129,7 @@ def render_comparison(explorer, store):
 
 
 def render(explorer):
+    st.subheader("Which representation groups genres best?", help="Same seeded sample (at most 1,500 common, labelled songs) for all spaces. Precision@10 excludes self. ARI/AMI compare average-linkage clusters with source genres; silhouette uses genre labels and each declared distance. These descriptive, in-sample scores are not held-out classification accuracy. Selecting the best spectrogram variant is exploratory.")
     from music_genome.analysis.handcrafted.ui import _store
     try:
         render_comparison(explorer, _store(explorer))

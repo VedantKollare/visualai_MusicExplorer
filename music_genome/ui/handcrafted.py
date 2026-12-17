@@ -16,11 +16,11 @@ from .about import about_tab
 
 from music_genome import handcrafted as hc
 from music_genome.exports import grid_png
-from music_genome.grid import render_grid
+from music_genome.grid import render_grid, relayout_grid
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
 from .query_reference import query_reference
-from .workspace import collection_controls, query_panel, result_columns
+from .workspace import collection_controls, query_panel, result_columns, explorer_columns
 from .handcrafted_representation import explanation, render_fingerprint
 from .handcrafted_visuals import contribution_chart
 
@@ -36,7 +36,8 @@ GROUP_EXPLANATION = {
 }
 DEFAULTS = {"order": "Original", "layout": "Raster", "seed": 42, "columns": 4, "page": 1, "page_size": 16, "k": 8,
             "metadata_filter": "", "tag_group": "Genre", "tag": "", "selected_id": None, "query": None,
-            "weights": {g: 1.0 for g in hc.GROUPS}, "attribute_ranges": {}}
+            "weights": {g: 1.0 for g in hc.GROUPS}, "attribute_ranges": {},
+            "compare": False, "compare_layout": "Hilbert"}
 
 
 def render(explorer, dataset_status):
@@ -83,7 +84,8 @@ def render(explorer, dataset_status):
         st.session_state._playback_epoch = uuid.uuid4().hex
 
     # Query inputs above the grid: library song or uploaded audio.
-    with query_panel("hc_search_bar"):
+    controls, stage = explorer_columns("hc_")
+    with controls, query_panel("hc_search_bar"):
         st.markdown("#### Find music")
         from music_genome.settings import AUDIO_ENABLED
         mode = st.radio("Search method", ["Library song", "Audio file"] if AUDIO_ENABLED else ["Library song"], horizontal=True, key="hc_mode",
@@ -91,7 +93,7 @@ def render(explorer, dataset_status):
         try:
             if mode == "Library song":
                 with st.form("hc_library", border=False):
-                    field, action = st.columns([5, 1], vertical_alignment="bottom")
+                    field, action = st.container(), st.container()
                     song_id = pick_song(explorer,"Choose a library song","hc_song",container=field,in_form=True)
                     if action.form_submit_button("Find similar", type="primary", width="stretch"):
                         resolved = explorer.audio_query("Library song", song_id=song_id)
@@ -120,43 +122,45 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            if state["query"]:
-                values, raw, _ = store.query_vector(state["query"]["kind"], state["query"]["value"])
-                missing = ~np.isfinite(raw)
-                query = state["query"]
-                label = explorer.lookup[query["value"]].label if query["kind"] == "example" else "Uploaded query audio"
-                with query_reference(explorer, state, "hc_query"):
-                    render_fingerprint("Query fingerprint", label, values, raw, missing, "hc_query_fingerprint", embedded=True)
-            else:
-                render_query_preview(explorer, state, key="hc_query_preview")
+            with stage:
+                if state["query"]:
+                    values, raw, _ = store.query_vector(state["query"]["kind"], state["query"]["value"])
+                    missing = ~np.isfinite(raw)
+                    query = state["query"]
+                    label = explorer.lookup[query["value"]].label if query["kind"] == "example" else "Uploaded query audio"
+                    with query_reference(explorer, state, "hc_query"):
+                        render_fingerprint("Query fingerprint", label, values, raw, missing, "hc_query_fingerprint", embedded=True)
+                else:
+                    render_query_preview(explorer, state, key="hc_query_preview")
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
 
-    collection_controls(explorer, state, "hc_", reset_controls, "Reset query and filters", matches=True)
-    weights_panel, ranges_panel = st.columns(2)
-    with weights_panel, section("Matching weights", expanded=False, help='The query distance is the weighted mean of six calibrated group RMS distances. Weights are nonnegative and normalized to sum to one.'):
-        with st.form("hc_weights_form"):
-            proposed = {g: st.slider(f"{g.title()} — {GROUP_HELP[g]}", 0.0, 3.0, float(state["weights"][g]), 0.25,
-                                     key=f"hc_w_{g}", help=GROUP_EXPLANATION[g]) for g in hc.GROUPS}
-            if st.form_submit_button("Apply weights", width="stretch"):
-                if sum(proposed.values()) <= 0:
-                    st.error("At least one weight must be above zero.")
-                else:
-                    state["weights"] = proposed
-        total = sum(state["weights"].values())
-        st.caption("Effective: " + ", ".join(f"{g} {w / total:.0%}" for g, w in state["weights"].items()))
-    with ranges_panel:
-        with section("Attribute ranges (raw values)", expanded=bool(state["attribute_ranges"]), help='Restrict tracks using original measured attributes before ranking. Missing estimates fail the relevant range filter.'):
-            ranges = {}
-            for label, name in hc.ATTRIBUTES.items():
-                column = store.raw[:, hc.FEATURE_NAMES.index(name)]
-                valid = column[~(column != column)]
-                low, high = float(valid.min()), float(valid.max())
-                if st.checkbox(label, value=label in state["attribute_ranges"], key=f"hc_use_{name}") and high > low:
-                    current = state["attribute_ranges"].get(label, (low, high))
-                    ranges[label] = st.slider(f"{label} range", low, high, tuple(map(float, current)), key=f"hc_r_{name}")
-            if ranges != state["attribute_ranges"]:
-                state["attribute_ranges"], state["page"] = ranges, 1
+    with controls:
+        collection_controls(explorer, state, "hc_", reset_controls, "Reset query and filters", matches=True)
+        weights_panel, ranges_panel = st.container(), st.container()
+        with weights_panel, section("Matching weights", expanded=False, help='The query distance is the weighted mean of six calibrated group RMS distances. Weights are nonnegative and normalized to sum to one.'):
+            with st.form("hc_weights_form"):
+                proposed = {g: st.slider(f"{g.title()} — {GROUP_HELP[g]}", 0.0, 3.0, float(state["weights"][g]), 0.25,
+                                         key=f"hc_w_{g}", help=GROUP_EXPLANATION[g]) for g in hc.GROUPS}
+                if st.form_submit_button("Apply weights", width="stretch"):
+                    if sum(proposed.values()) <= 0:
+                        st.error("At least one weight must be above zero.")
+                    else:
+                        state["weights"] = proposed
+            total = sum(state["weights"].values())
+            st.caption("Effective: " + ", ".join(f"{g} {w / total:.0%}" for g, w in state["weights"].items()))
+        with ranges_panel:
+            with section("Attribute ranges (raw values)", expanded=bool(state["attribute_ranges"]), help='Restrict tracks using original measured attributes before ranking. Missing estimates fail the relevant range filter.'):
+                ranges = {}
+                for label, name in hc.ATTRIBUTES.items():
+                    column = store.raw[:, hc.FEATURE_NAMES.index(name)]
+                    valid = column[~(column != column)]
+                    low, high = float(valid.min()), float(valid.max())
+                    if st.checkbox(label, value=label in state["attribute_ranges"], key=f"hc_use_{name}") and high > low:
+                        current = state["attribute_ranges"].get(label, (low, high))
+                        ranges[label] = st.slider(f"{label} range", low, high, tuple(map(float, current)), key=f"hc_r_{name}")
+                if ranges != state["attribute_ranges"]:
+                    state["attribute_ranges"], state["page"] = ranges, 1
 
     # One ordering + one shared renderer for every layout.
     try:
@@ -174,13 +178,27 @@ def render(explorer, dataset_status):
         view = st.session_state.hc_view
         view["page"] = max(1, min(int(view["page"]) + step, pages))
 
-    collection, side = result_columns("hc_")
+    canvas_options = dict(matches=matches, control_prefix="hc_", state_key="hc_view",
+                          on_query=lambda track_id: set_query("example", track_id))
+    with stage:
+        collection, side = result_columns("hc_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,), key="hc_prev", width="stretch")
         count.caption(f"{grid.total:,} tracks · page {grid.page} of {grid.pages}")
         following.button("Next →", disabled=grid.page >= grid.pages, on_click=change_page, args=(1,), key="hc_next", width="stretch")
-        render_canvas(grid, explorer, state, "hc_grid", on_select=select_tile)
+        if state["compare"]:
+            comparison = relayout_grid(grid, state["columns"], state["compare_layout"], state.get("show_path", False))
+            first, second = st.columns(2)
+            with first:
+                st.caption(state["layout"])
+                render_canvas(grid, explorer, state, "hc_grid", on_select=select_tile, **canvas_options)
+            with second:
+                st.caption(state["compare_layout"])
+                render_canvas(comparison, explorer, state, "hc_grid_comparison", on_select=select_tile,
+                              fullscreen_slot="comparison", **canvas_options)
+        else:
+            render_canvas(grid, explorer, state, "hc_grid", on_select=select_tile, **canvas_options)
         if not grid.total:
             st.info("No tracks match these filters or ranges.")
         selected = state["selected_id"]

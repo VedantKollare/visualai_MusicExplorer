@@ -25,23 +25,32 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(args.url)
         page.get_by_role("tab", name="Querying / Exploring", exact=True).click(timeout=60000)
-        expect(page.get_by_role("tab", name="Spectrogram", exact=True)).to_have_attribute("aria-selected", "true", timeout=60000)
-        for label in ("Spectrogram", "Foundation models", "Handcrafted"):
+        expect(page.get_by_role("combobox", name="Representation", exact=True)).to_have_value("Spectrogram", timeout=60000)
+        for label in ("Spectrogram", "Handcrafted", "Foundation models"):
             print(f"Checking {label} panel workspace…", flush=True)
-            page.get_by_role("tab", name=label, exact=True).click()
+            picker = page.get_by_role("combobox", name="Representation", exact=True)
+            if picker.input_value() != label:
+                picker.click()
+                picker.fill(label)
+                page.get_by_role("option", name=label, exact=True).click()
+            # Wait for the selected module, rather than the previous module's grid.
+            prefix = {"Spectrogram": "sp_", "Handcrafted": "hc_", "Foundation models": "ui_"}[label]
+            expect(page.locator(f".st-key-{prefix}control_rail")).to_be_visible(timeout=60000)
+            expect(page.locator('.st-key-sp_control_rail, .st-key-hc_control_rail, .st-key-ui_control_rail')).to_have_count(1, timeout=60000)
             expect(page.locator(".tile-area")).to_have_count(16, timeout=60000)
             expect(page.locator('[data-testid="stSidebar"]')).not_to_be_visible()
             # Traversal and independent panels stay usable in the workspace.
             old_grid = page.locator(".grid-image").first.get_attribute("src")
+            page.locator("summary").filter(has_text="Grid layout").click()
             traversal = page.get_by_role("combobox", name="Grid traversal", exact=True)
             traversal.fill("Spiral outward")
             traversal.press("ArrowDown")
             traversal.press("Enter")
             expect(page.get_by_role("combobox", name="Grid traversal", exact=True)).to_have_value("Spiral outward")
             expect(page.locator(".grid-image").first).not_to_have_attribute("src", old_grid, timeout=60000)
-            page.get_by_text("Collection", exact=True).click()
+            page.locator("summary").filter(has_text="Collection").click()
             expect(page.get_by_role("textbox", name="Filter metadata", exact=True)).to_be_visible()
-            page.get_by_text("Layout experiments", exact=True).click()
+            page.locator("summary").filter(has_text="Layout experiments").click()
             expect(page.get_by_role("checkbox", name="Show numbered scan path", exact=True)).to_be_visible()
             if label == "Spectrogram":
                 tile = page.locator(".tile-area").first
@@ -60,7 +69,8 @@ def main():
                 page.wait_for_function("window.__musicGenomePlayer.audio.paused")
                 # Finish the selection rerun before typing into its replacement query input.
                 detail = page.locator("summary").filter(has_text="Selected song spectrogram").locator("..")
-                expect(detail.locator("img")).to_have_count(1, timeout=60000)
+                detail.locator("summary").click()
+                expect(page.locator(".st-key-sp_selected_spectral_lens canvas")).to_be_visible(timeout=60000)
             # Collapse the picture while retaining the query player and matching state.
             if label == "Foundation models":
                 page.get_by_text("Library song", exact=True).click()
@@ -77,11 +87,11 @@ def main():
             page.get_by_role("button", name="Find similar", exact=True).click()
             expect(page.locator(".query-preview")).to_have_attribute("data-track-id", track.track_id, timeout=60000)
             if label != "Foundation models":
-                query_image = page.locator(".st-key-sp_query_spectrogram img" if label == "Spectrogram" else '.st-key-hc_query_fingerprint [data-testid="stVegaLiteChart"]')
+                query_image = page.locator(".st-key-sp_spectral_lens canvas" if label == "Spectrogram" else '.st-key-hc_query_fingerprint [data-testid="stVegaLiteChart"]')
                 expect(query_image).to_be_visible()
                 page.get_by_text("Query reference", exact=True).click()
                 expect(query_image).not_to_be_visible()
-                expect(page.locator(".query-preview .play")).to_be_visible()
+                expect(page.locator(".query-preview .play")).not_to_be_visible()
                 page.get_by_text("Query reference", exact=True).click()
                 expect(query_image).to_be_visible()
             page.get_by_text("Search & query", exact=True).click()

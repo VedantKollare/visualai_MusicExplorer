@@ -1,5 +1,5 @@
-from music_genome.ui import palette
 """Small labelled charts shared by all foundation studies."""
+from music_genome.ui import palette
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -28,3 +28,25 @@ def heatmap(values, genres, title, normalise=False):
         y=alt.Y('Source genre:N', title='Audio recording’s source genre'),
         color=alt.Color('Value:Q', title='Fraction of source genre' if normalise else 'Mean audio–text cosine',scale=palette.sequential() if normalise else palette.diverging()),
         tooltip=['Source genre','Candidate genre',alt.Tooltip('Value:Q',format='.3f')]),width="stretch")
+
+
+def genre_predictions(probe, genre):
+    """Show one true-genre row of saved confusion counts, without refitting."""
+    counts = probe['confusion'][probe['genres'].index(genre)]
+    total = sum(counts)
+    st.markdown(f'**Predictions for held-out {genre} songs**')
+    if not total:
+        st.info('This genre has no recordings in the held-out test split.')
+        return
+    correct = counts[probe['genres'].index(genre)]
+    st.metric('Genre recall', f'{correct/total:.1%}',
+        help='Correct predictions for this true genre divided by all held-out recordings of this genre. Each genre contributes one such recall value to balanced accuracy.')
+    frame = pd.DataFrame({'Predicted genre':probe['genres'], 'Test recordings':counts,
+                          'Share':[count/total for count in counts]})
+    st.altair_chart(alt.Chart(frame).mark_bar(cornerRadiusEnd=4).encode(
+        x=alt.X('Share:Q',title=f'Share of held-out {genre} recordings',scale=alt.Scale(domain=[0,1]),axis=alt.Axis(format='%',tickCount=6)),
+        y=alt.Y('Predicted genre:N',title='Predicted genre',sort='-x'),
+        color=alt.condition(alt.datum['Predicted genre']==genre,alt.value(palette.SAGE),alt.value(palette.BLUE)),
+        tooltip=['Predicted genre','Test recordings',alt.Tooltip('Share:Q',format='.1%')]
+    ).properties(height=220),width='stretch')
+    st.caption(f'{total:,} test recordings. Sage marks correct genre predictions; the other bars show confusions with other genres.')

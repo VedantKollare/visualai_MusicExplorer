@@ -9,17 +9,20 @@ import numpy as np
 from PIL import Image
 
 from ..grid import TILE
-from ..ui.palette import SEQUENTIAL
+from ..display_fonts import font_path
+from matplotlib.font_manager import FontProperties
 from matplotlib.colors import LinearSegmentedColormap
 from . import transforms
 
 SPECTRUM_BOX = (0, 0, TILE, TILE)
+# Cool low energy, sage structure and warm peak highlights; shared across recordings.
+SPECTRAL_COLOURS = ['#101a20', '#213b48', '#436c79', '#65978c', '#a6d4b8', '#d5e5c8', '#ead1a4']
 
 
 @lru_cache(maxsize=1)
 def colour_table():
     """Fixed 256-entry sequential table so every tile shares one display scale."""
-    colours = LinearSegmentedColormap.from_list('sound_atlas', SEQUENTIAL)
+    colours = LinearSegmentedColormap.from_list('sound_atlas', SPECTRAL_COLOURS)
     return (colours(np.linspace(0, 1, 256))[:, :3] * 255).astype(np.uint8)
 
 
@@ -64,10 +67,10 @@ def detail_figure(path, transform, title=""):
     audio, valid_s = transforms.load_waveform(path)
     unit = transforms.native_transform(audio, transform)
     db = (unit - 1.0) * transforms.TOP_DB
-    figure = Figure(figsize=(7, 3.2), layout="constrained")
+    figure = Figure(figsize=(7, 3.2), layout="constrained", facecolor="#101a20")
     axis = figure.subplots()
     common = {"sr": transforms.SAMPLE_RATE, "hop_length": transforms.HOP, "x_axis": "time", "ax": axis,
-              "cmap": LinearSegmentedColormap.from_list("sound_atlas", SEQUENTIAL), "vmin": -transforms.TOP_DB, "vmax": 0}
+              "cmap": LinearSegmentedColormap.from_list("sound_atlas", SPECTRAL_COLOURS), "vmin": -transforms.TOP_DB, "vmax": 0}
     if transform == "stft":
         mesh = librosa.display.specshow(db, y_axis="linear", **common)
     elif transform == "mel":
@@ -80,6 +83,16 @@ def detail_figure(path, transform, title=""):
         axis.legend(loc="upper right", fontsize=7)
     axis.set_title(f"{transforms.LABELS[transform]} · {title}"[:80], fontsize=10)
     figure.colorbar(mesh, ax=axis, format="%+2.0f dB", label="peak-relative dB")
+    for ax in figure.axes:
+        ax.set_facecolor('#101a20')
+        ax.tick_params(colors='#b5c4c2')
+        for spine in ax.spines.values():
+            spine.set_color('#34484d')
+        for label in [*ax.get_xticklabels(), *ax.get_yticklabels(), ax.xaxis.label, ax.yaxis.label]:
+            label.set_fontproperties(FontProperties(fname=font_path(), size=8))
+            label.set_color('#b5c4c2')
+    axis.title.set_fontproperties(FontProperties(fname=font_path(True), size=12))
+    axis.title.set_color('#eeeae1')
     return figure, valid_s
 
 

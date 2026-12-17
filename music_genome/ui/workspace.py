@@ -17,10 +17,10 @@ def query_panel(key):
 def collection_controls(explorer, state, prefix, reset, reset_label, shuffle=None, matches=False):
     """Edit collection, placement and experiments through one shared set of panels."""
     before = tuple(state[field] for field in ("metadata_filter", "tag_group", "tag", "page_size"))
-    # A full-width control row keeps the grid close to the query inputs.
+    # Stack controls in the shared side rail.
     with st.container(key=prefix + "browse_controls"):
-        with section("Grid layout", expanded=True, help='Ordering chooses the track sequence. Traversal maps that same sequence to grid cells. Changing traversal preserves retrieval scores.'):
-            order, traversal, columns, size, action = st.columns([1.35, 1.4, 1, 1.15, 1], vertical_alignment="bottom")
+        with section("Grid layout", expanded=False, help='Ordering chooses the track sequence. Traversal maps that same sequence to grid cells. Changing traversal preserves retrieval scores.'):
+            order, traversal, columns, size, action = [st.container() for _ in range(5)]
             orders = ORDERS if state["query"] else [value for value in ORDERS if value != "Similarity"]
             if st.session_state.get(prefix + "order", state["order"]) not in orders:
                 st.session_state[prefix + "order"] = "Original"
@@ -28,11 +28,11 @@ def collection_controls(explorer, state, prefix, reset, reset_label, shuffle=Non
             state["layout"] = traversal.selectbox("Grid traversal", LAYOUTS, index=LAYOUTS.index(state["layout"]), key=prefix + "layout", help='Map the same ordered songs to a different cell-visit path.')
             state["columns"] = columns.slider("Columns", 2, 8, int(state["columns"]), key=prefix + "columns")
             default = int(state["k"] if state["query"] else state["page_size"])
-            count = size.select_slider("Songs shown", [8, 16, 32, 64], value=default, key=prefix + "shown", help='When querying, retrieve this many neighbours. When browsing, show this many songs per page. One control governs both.')
+            count = size.selectbox("Songs shown", [8, 16, 32, 64], index=[8,16,32,64].index(default), key=prefix + "shown", help='When querying, retrieve this many neighbours. When browsing, show this many songs per page. One control governs both.')
             state["page_size"] = state["k"] = count
             if shuffle:
                 action.button("Shuffle again", on_click=shuffle, key=prefix + "shuffle", width="stretch")
-        filters, experiments = st.columns(2, gap="medium")
+        filters, experiments = st.container(), st.container()
         with filters, section("Collection", expanded=False, help='Match title, artist or supplied metadata tags before paging the ranked collection. Filters restrict eligible results without changing the representation.'):
             state["metadata_filter"] = st.text_input("Filter metadata", value=state["metadata_filter"],
                 placeholder="Artist, title or tags", key=prefix + "filter")
@@ -58,6 +58,20 @@ def collection_controls(explorer, state, prefix, reset, reset_label, shuffle=Non
 
 def result_columns(prefix):
     """Keep the canvas and its inspection panel visually connected in every explorer."""
-    collection, side = st.columns([3.3, 1.2], gap="medium")
-    return (collection.container(border=True, key=prefix + "results_panel"),
-            side.container(border=True, key=prefix + "inspector_panel"))
+    collection=st.container(key=prefix+'results_panel')
+    state_key={'sp_':'spectro_view','hc_':'hc_view','ui_':'view'}[prefix]
+    with st.expander('Selected song and similarity',expanded=bool(st.session_state.get(state_key,{}).get('selected_id'))):
+        side=st.container(key=prefix+'inspector_panel')
+    return collection,side
+
+
+def explorer_columns(prefix):
+    """A dedicated control rail leaves most horizontal space for the ordered collection."""
+    controls, stage = st.columns([1.3, 3.2], gap='medium')
+    rail=controls.container(key=prefix+'control_rail')
+    with rail:
+        st.markdown('### Representation')
+        st.selectbox('Representation',['Spectrogram','Handcrafted','Foundation models'],key='representation_tab',
+            label_visibility='collapsed',help='Choose the representation used for querying and browsing. Each view retains its controls and query settings.')
+        st.session_state._representation_picker_rendered=True
+    return rail,stage.container(key=prefix+'stage')

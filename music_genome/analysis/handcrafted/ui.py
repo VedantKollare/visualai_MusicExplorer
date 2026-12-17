@@ -1,4 +1,5 @@
 """Aryan (Aryan): handcrafted-feature section of the Embedding EDA tab — a plain-language ablation study."""
+from music_genome.ui.takeaway import takeaway
 from music_genome.ui.help import section, metric_help, METRICS
 import altair as alt
 import numpy as np
@@ -31,12 +32,12 @@ def _results(store, labels, z, k):
 
 
 def render(explorer):
+    st.subheader("Which descriptor groups retrieve the same genre?", help="Seeded sample of at most 1,500 labelled songs. Leave-one-out genre precision@k uses calibrated group RMS distances from the shared handcrafted preprocessing. This is descriptive evaluation of source genre tags, not a held-out predictive test.")
     try:
         store = _store(explorer)
     except ValueError as exc:
         st.info(f"{exc}\n\nThen restart the app.")
         return
-    st.subheader("Which descriptor groups retrieve the same genre?", help="Seeded sample of at most 1,500 labelled songs. Leave-one-out genre precision@k uses calibrated group RMS distances from the shared handcrafted preprocessing. This is descriptive evaluation of source genre tags, not a held-out predictive test.")
     all_labels = eda.primary_genres(explorer.tracks, store.ids)
     keep = eda.labelled(all_labels)
     if keep.sum() < 4 or len(set(all_labels[keep])) < 2:
@@ -57,7 +58,6 @@ def render(explorer):
         a.metric('Random retrieval', f'{chance:.1%}', help=METRICS['Random baseline'])
         b.metric('All six groups', f'{together:.1%}', help=METRICS['Genre precision@k'])
         c.metric('Best group alone', f"{best['alone']:.1%}", help=METRICS['Genre precision@k'])
-        st.caption(f"Best individual group: {NAMES[best['group']].split(' (')[0]}. All groups use the same {len(rows):,} songs and {k} neighbours. These scores describe genre retrieval, not a probability of musical similarity.")
     ceiling = eda.best_possible(labels, k)
     if ceiling < 0.999:
         st.caption(f"With only a few songs per genre, the best possible score here is {ceiling:.0%}.")
@@ -72,6 +72,8 @@ def render(explorer):
             x=alt.X("score:Q", title=f"Same-genre songs among the {k} most similar", axis=alt.Axis(format="%", tickCount=6)),
             y=alt.Y("name:N", sort="-x", title="Audio descriptor group", axis=alt.Axis(labelLimit=240)), color=alt.Color("colour:N", scale=None),
             tooltip=["name", alt.Tooltip("score:Q", format=".0%")]), width="stretch")
+
+        takeaway(f"Best individual group: {NAMES[best['group']].split(' (')[0]}. All groups use the same {len(rows):,} songs and {k} neighbours. These scores describe genre retrieval, not a probability of musical similarity.")
 
     with section('Descriptor ablation', expanded=True, help='Remove one group, renormalize the remaining group weights and compare genre precision with the all-group baseline.'):
         st.subheader("Remove one descriptor group (ablation)", help="Remove one descriptor group, re-normalise remaining equal group weights, and recompute precision@k. Negative change means the removed group helped. No representation is retrained.")
@@ -89,7 +91,7 @@ def render(explorer):
 
         helping = [NAMES[r["group"]].split(" (")[0] for r in sorted(parts, key=lambda r: r["removed_change"]) if r["removed_change"] < 0]
         noisy = [NAMES[r["group"]].split(" (")[0] for r in parts if r["removed_change"] > 0]
-        st.caption(f"Removing {', '.join(helping).lower() or 'none of the groups'} lowers precision in this sample. This indicates useful information under the current weighting, rather than a causal musical effect.")
+        takeaway(f"Removing {', '.join(helping).lower() or 'none of the groups'} lowers precision in this sample. This indicates useful information under the current weighting, rather than a causal musical effect.")
         if len(rows) < 200:
             st.warning(f"Only {len(rows)} songs are loaded, so these numbers can change a lot with more data.")
 
@@ -106,7 +108,7 @@ def render(explorer):
                         base.mark_circle(size=45, opacity=.9, color=BLUE).encode(tooltip=["song", "genre", alt.Tooltip("value:Q", format=".3g")]),
                         width="stretch")
         medians = frame.groupby('genre')['value'].median()
-        st.caption(f"Median {label.lower()} ranges from {medians.min():.3g} to {medians.max():.3g} across genres. Within-genre spread and overlap limit how well this attribute alone separates them.")
+        takeaway(f"Median {label.lower()} ranges from {medians.min():.3g} to {medians.max():.3g} across genres. Within-genre spread and overlap limit how well this attribute alone separates them.")
         st.caption("Each dot is a song; the box shows the middle half of each genre. Genres are sorted by their typical value.")
 
     with section("How is this measured?", help='The handcrafted study uses frozen descriptors and calibrated group distances on the same seeded sample. Neighbour precision excludes the query song.'):

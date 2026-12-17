@@ -75,8 +75,6 @@ def render(explorer):
             else:
                 perplexity = st.slider("Perplexity", 5, 80, 30)
             recompute = st.form_submit_button("Apply projection settings")
-        st.caption("CLAP, MERT and spectrograms: cosine. Handcrafted: Euclidean on the frozen standardised features. "
-                   "Query weights apply in Handcrafted search. Two-dimensional distances are approximate.")
     # Reuse validated reference features and matching coordinate caches.
     catalog = tuple(explorer.tracks)
     try:

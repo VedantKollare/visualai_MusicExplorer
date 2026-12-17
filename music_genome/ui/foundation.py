@@ -13,7 +13,7 @@ from music_genome.settings import MODELS, AUDIO_ENABLED
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
 from .query_reference import query_reference
-from .workspace import collection_controls, query_panel, result_columns
+from .workspace import collection_controls, query_panel, result_columns, explorer_columns
 
 
 def render(explorer, dataset_status):
@@ -83,8 +83,9 @@ def render(explorer, dataset_status):
         st.session_state._playback_epoch = uuid.uuid4().hex
 
     # Query inputs and reference playback can collapse together.
-    with query_panel("search_bar"):
-        heading, model_column = st.columns([4, 1])
+    controls, stage = explorer_columns("ui_")
+    with controls, query_panel("search_bar"):
+        heading, model_column = st.container(), st.container()
         heading.markdown("#### Find music")
         with model_column:
             state["model"] = st.selectbox("Embedding model", list(MODELS), index=0,
@@ -100,7 +101,7 @@ def render(explorer, dataset_status):
         try:
             if mode == "Description":
                 with st.form("description_search", border=False):
-                    field, action = st.columns([5, 1], vertical_alignment="bottom")
+                    field, action = st.container(), st.container()
                     description = field.text_input("Describe the music", placeholder="Slow instrumental jazz with piano",
                                                     key="description_input")
                     submitted = action.form_submit_button("Search music", type="primary", width="stretch")
@@ -115,7 +116,7 @@ def render(explorer, dataset_status):
                         set_query("text", description)
             elif mode == "Library song":
                 with st.form("library_search", border=False):
-                    field, action = st.columns([5, 1], vertical_alignment="bottom")
+                    field, action = st.container(), st.container()
                     song_id = pick_song(explorer,"Choose a library song","library_song",container=field,in_form=True)
                     submitted = action.form_submit_button("Find similar", type="primary", width="stretch")
                 if submitted:
@@ -146,15 +147,17 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            if state["query"]:
-                with query_reference(explorer, state, "foundation_query", has_visual=False):
-                    st.caption(f"{state['model']} · cosine retrieval")
-            else:
-                render_query_preview(explorer, state)
+            with stage:
+                if state["query"]:
+                    with query_reference(explorer, state, "foundation_query", has_visual=False):
+                        pass
+                else:
+                    render_query_preview(explorer, state)
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
 
-    collection_controls(explorer, state, "ui_", reset, "Reset collection", shuffle=shuffle)
+    with controls:
+        collection_controls(explorer, state, "ui_", reset, "Reset collection", shuffle=shuffle)
 
     try:
         grid, _, details, _ = explorer.build(state)
@@ -164,7 +167,10 @@ def render(explorer, dataset_status):
         st.error(str(exc))
         st.stop()
 
-    collection, side = result_columns("ui_")
+    canvas_options = dict(matches=matches, control_prefix="ui_", state_key="view",
+                          on_query=lambda track_id: set_query("example", track_id))
+    with stage:
+        collection, side = result_columns("ui_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,), width="stretch")
@@ -175,12 +181,12 @@ def render(explorer, dataset_status):
             first, second = st.columns(2)
             with first:
                 st.caption(state["layout"])
-                render_canvas(grid, explorer, state, "music_grid_primary", on_select=select_tile)
+                render_canvas(grid, explorer, state, "music_grid_primary", on_select=select_tile, **canvas_options)
             with second:
                 st.caption(state["compare_layout"])
-                render_canvas(comparison, explorer, state, "music_grid_comparison", on_select=select_tile)
+                render_canvas(comparison, explorer, state, "music_grid_comparison", on_select=select_tile, fullscreen_slot="comparison", **canvas_options)
         else:
-            render_canvas(grid, explorer, state, "music_grid_primary", on_select=select_tile)
+            render_canvas(grid, explorer, state, "music_grid_primary", on_select=select_tile, **canvas_options)
         if not grid.total:
             st.info("No tracks match these filters.")
         with section("Download this view", help='CSV exports track metadata and available retrieval scores. PNG exports the currently rendered grid with the same cell ordering.'):

@@ -3,14 +3,17 @@ from contextlib import contextmanager
 import streamlit as st
 from music_genome.tile_player import render_query_preview
 from .help import section
+from music_genome.canvas_controls import similarity_description
 
 
 @contextmanager
 def query_reference(explorer, state, key, has_visual=True):
     with section('Query reference', expanded=True, help='The representation, playback and metadata all refer to the active query, independently of the selected result.'):
-        visual, details = st.columns([2, 1], gap='medium') if has_visual else (st.container(), st.container())
+        visual, details = st.columns([1.15, 1], gap='medium') if has_visual else (st.container(), st.container())
         with details:
             render_query_preview(explorer, state, key=key+'_player', compact=True)
+            method=similarity_description(state)
+            st.caption(method['label'],help=method['help'])
             query = state['query']
             if query['kind'] == 'example':
                 track = explorer.lookup[query['value']]

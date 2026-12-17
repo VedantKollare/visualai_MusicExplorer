@@ -20,19 +20,18 @@ export default function(component) {
   const play = document.createElement('button'); play.className = 'play'; play.type = 'button';
   const stop = document.createElement('button'); stop.className = 'stop'; stop.type = 'button'; stop.textContent = '■';
   stop.setAttribute('aria-label', 'Stop query reference'); stop.title = 'Stop and rewind query';
-  const clock = document.createElement('span'); clock.className = 'tile-time';
+  const timeline=queryTimeline(controller,track);
   play.onclick = () => controller.toggle(track, context);
   stop.onclick = () => { if (controller.track?.track_id === track.track_id) controller.stop(); };
-  controls.append(play, stop, clock); if (!data.compact) card.append(metadata); card.append(controls); root.append(card);
+  controls.append(play, stop); if (!data.compact) card.append(metadata); card.append(controls,timeline.element); root.append(card);
   const update = () => {
     const active = controller.track?.track_id === track.track_id;
     const playing = active && !controller.audio.paused && !controller.audio.ended;
     play.textContent = playing ? 'Pause query' : 'Play query';
     play.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} query reference: ${track.title}`);
     stop.disabled = !active;
-    clock.textContent = `${time(active ? controller.audio.currentTime : 0)} / ${time(track.duration)}`;
     error.textContent = controller.track?.context === 'query' ? controller.error : '';
   };
   controller.listeners.add(update); update();
-  return () => controller.listeners.delete(update);
+  return () => {controller.listeners.delete(update);timeline.destroy();};
 }

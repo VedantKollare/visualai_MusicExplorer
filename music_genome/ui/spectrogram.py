@@ -16,7 +16,9 @@ from music_genome.spectro.display import colourise, detail_figure, figure_image
 from music_genome.tile_player import render_canvas, render_query_preview
 from .song_picker import pick_song
 from .query_reference import query_reference
-from .workspace import collection_controls, query_panel, result_columns
+from .spectral_lens import render as render_lens
+from .query_spectrum import query_image
+from .workspace import collection_controls, query_panel, result_columns, explorer_columns
 
 PREFIX = "sp_"  # every widget key and the session view are namespaced for this prong
 
@@ -31,12 +33,6 @@ def detail_png(audio_path, transform, title):
 def default_view():
     return {**initial_state(), "model": "stft_pca", "show_scores": False, "tile_controls": True}
 
-
-@st.cache_data(max_entries=32, show_spinner=False)
-def uploaded_query_image(path, content_hash, transform):
-    """A changed upload gets a fresh picture; reruns reuse the same measured image."""
-    images, seconds = transforms.feature_images(path, (transform,))
-    return images[transform], seconds
 
 
 def selected_image(explorer, track, transform):
@@ -55,19 +51,12 @@ def render_query_spectrogram(explorer, query, transform, embedded=False):
     """Show the active query's numerical spectrogram independently of result selection."""
     if not query:
         return
-    if query["kind"] == "example":
-        track = explorer.lookup[query["value"]]
-        images = store.load_images(transform, explorer.tracks)
-        if track.track_id not in images:
-            raise ValueError("This query has no valid spectrogram.")
-        image, seconds = images[track.track_id]
-        title = track.label
-    else:
-        image, seconds = uploaded_query_image(query["value"], file_hash(query["value"]), transform)
-        title = "Uploaded query audio"
+    image, seconds = query_image(explorer,query,transform)
+    title = explorer.lookup[query['value']].label if query['kind']=='example' else 'Uploaded query audio'
     with (nullcontext() if embedded else section("Query representation", expanded=True, help='Inspect the active query independently of the selected result. Cached library features and uploaded features use the same reference preprocessing.')), st.container(key=PREFIX + "query_spectrogram"):
         st.markdown("**Query spectrogram**")
-        st.image(colourise(image), width="stretch", output_format="PNG")
+        track_id = query['value'] if query['kind']=='example' else 'upload:' + file_hash(query['value'])
+        render_lens(image, seconds, transform, track_id, key=PREFIX+'spectral_lens')
         st.caption(f"{title} · {transforms.LABELS[transform]} · {seconds:.1f} s")
 
 
@@ -113,8 +102,9 @@ def render(explorer, dataset_status):
         st.session_state._playback_epoch = uuid.uuid4().hex
 
     # Representation and query inputs sit above the canvas.
-    with query_panel(PREFIX + "search_bar"):
-        heading, transform_column, descriptor_column = st.columns([2.6, 2, 2.2])
+    controls, stage = explorer_columns("sp_")
+    with controls, query_panel(PREFIX + "search_bar"):
+        heading, transform_column, descriptor_column = st.container(), st.container(), st.container()
         heading.markdown("#### Find music")
         current_t, current_d = store.split(state["model"])
         transform = transform_column.radio("Transform", transforms.TRANSFORMS, horizontal=True,
@@ -144,7 +134,7 @@ def render(explorer, dataset_status):
         try:
             if mode == "Library song":
                 with st.form(PREFIX + "library_form", border=False):
-                    field, action = st.columns([5, 1], vertical_alignment="bottom")
+                    field, action = st.container(), st.container()
                     song_id = pick_song(explorer,"Choose a library song",PREFIX + "library_song",container=field,in_form=True)
                     submitted = action.form_submit_button("Find similar", type="primary", width="stretch")
                 if submitted:
@@ -177,16 +167,18 @@ def render(explorer, dataset_status):
         except (ValueError, OSError, RuntimeError) as exc:
             st.error(str(exc))
         try:
-            if state["query"]:
-                with query_reference(explorer, state, "sp_query"):
-                    render_query_spectrogram(explorer, state["query"], transform, embedded=True)
-            else:
-                render_query_preview(explorer, state, key=PREFIX + "query_preview")
+            with stage:
+                if state["query"]:
+                    with query_reference(explorer, state, "sp_query"):
+                        render_query_spectrogram(explorer, state["query"], transform, embedded=True)
+                else:
+                    render_query_preview(explorer, state, key=PREFIX + "query_preview")
         except (ValueError, OSError, RuntimeError) as exc:
             st.info(f"Query preview unavailable: {exc}")
         query = state["query"]
 
-    collection_controls(explorer, state, PREFIX, reset, "Reset spectrogram view", shuffle=shuffle)
+    with controls:
+        collection_controls(explorer, state, PREFIX, reset, "Reset spectrogram view", shuffle=shuffle)
 
     try:
         grid, _, details, _ = explorer.build(state)
@@ -196,7 +188,10 @@ def render(explorer, dataset_status):
         st.error(str(exc))
         return
 
-    collection, side = result_columns("sp_")
+    canvas_options = dict(matches=matches, control_prefix="sp_", state_key="spectro_view",
+                          on_query=lambda track_id: set_query("example", track_id))
+    with stage:
+        collection, side = result_columns("sp_")
     with collection:
         previous, count, following = st.columns([1, 3, 1], vertical_alignment="center")
         previous.button("← Previous", disabled=grid.page <= 1, on_click=change_page, args=(-1,),
@@ -209,12 +204,12 @@ def render(explorer, dataset_status):
             first, second = st.columns(2)
             with first:
                 st.caption(state["layout"])
-                render_canvas(grid, explorer, state, PREFIX + "grid_primary", on_select=select_tile, hover_overlay=True)
+                render_canvas(grid, explorer, state, PREFIX + "grid_primary", on_select=select_tile, hover_overlay=True, **canvas_options)
             with second:
                 st.caption(state["compare_layout"])
-                render_canvas(comparison, explorer, state, PREFIX + "grid_comparison", on_select=select_tile, hover_overlay=True)
+                render_canvas(comparison, explorer, state, PREFIX + "grid_comparison", on_select=select_tile, hover_overlay=True, fullscreen_slot="comparison", **canvas_options)
         else:
-            render_canvas(grid, explorer, state, PREFIX + "grid_primary", on_select=select_tile, hover_overlay=True)
+            render_canvas(grid, explorer, state, PREFIX + "grid_primary", on_select=select_tile, hover_overlay=True, **canvas_options)
         if not grid.total:
             st.info("No tracks match these filters.")
 
@@ -224,9 +219,11 @@ def render(explorer, dataset_status):
             if selected:
                 st.markdown(f"**{selected.label}** · {selected.artist or 'Artist unavailable'}")
                 try:
-                    image, valid_s = selected_image(explorer, selected, transform)
-                    st.image(image, width="stretch",
-                             caption=f"{transforms.LABELS[transform]} · {valid_s:.1f} s")
+                    images = store.load_images(transform, explorer.tracks)
+                    if selected.track_id not in images:
+                        raise ValueError('No cached spectrogram for this recording.')
+                    image, valid_s = images[selected.track_id]
+                    render_lens(image, valid_s, transform, selected.track_id, key=PREFIX+'selected_spectral_lens')
                     if st.checkbox("Show STFT, Mel and CQT side by side", key=PREFIX + "all_three"):
                         for column, name in zip(st.columns(3), transforms.TRANSFORMS):
                             column.image(selected_image(explorer, selected, name)[0], width="stretch")

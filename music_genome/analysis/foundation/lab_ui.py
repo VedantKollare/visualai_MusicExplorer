@@ -1,5 +1,6 @@
 """Interactive, explicitly retrieval-based experiments on frozen embeddings."""
 from music_genome.ui.help import section
+from music_genome.ui.takeaway import takeaway
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -121,7 +122,7 @@ def navigation(explorer, name, result):
             comparison=pd.DataFrame({'Step':curve['Step'],'Vector-guided':curve['Fit to interpolated target'],'Random':random_curve['Fit to interpolated target']}).melt('Step',var_name='Route',value_name='Cosine')
             guided_fit = np.mean(curve['Fit to interpolated target'][1:-1])
             random_fit = np.mean(random_curve['Fit to interpolated target'][1:-1])
-            st.caption(f'Interior guided songs average {guided_fit:.3f} cosine to their targets, versus {random_fit:.3f} for this random draw. Endpoints are omitted from this summary because they match by construction.')
+            takeaway(f'Interior guided songs average {guided_fit:.3f} cosine to their targets, versus {random_fit:.3f} for this random draw. Endpoints are omitted from this summary because they match by construction.')
             plot(comparison,'Step:O','Cosine:Q','Step along the intended bridge','Cosine to the same intermediate target (−1 to 1)',color='Route:N')
             with section('Songs in the random comparison', help='Intermediate recordings are sampled uniformly without replacement. Endpoints are fixed and the displayed target-fit score uses the guided interpolation target.'):
                 recording_table(explorer,random_ids,name+'_random_table',title='Seeded random bridge',extra=[{column:values[i] for column,values in random_curve.items()} for i in range(len(random_ids))])
@@ -156,12 +157,12 @@ def steering(explorer,name,result):
             except ValueError as exc: st.error(str(exc))
         saved=st.session_state.get('steered_results')
         if saved and saved[:4]==(song,contrast,reverse,strength):
-            st.caption('These are the nearest library recordings to the steered vector for the chosen direction and strength. Inspect their attributes and listen to assess whether the intended preference is reflected.')
+            takeaway('These are the nearest library recordings to the steered vector for the chosen direction and strength. Inspect their attributes and listen to assess whether the intended preference is reflected.')
             recording_table(explorer,[i for i,_ in saved[4]],'steering_results_table',title='Steered recordings',extra=[{'Cosine to steered vector':score} for _,score in saved[4]])
 
 
 def listening(explorer,name,result):
-    labels=['Navigate between songs']
+    labels=['Song transitions']
     if name=='CLAP' and result.get('semantic'): labels.append('Steer a song')
     tabs=st.tabs(labels,key=name+'_listening_mode',on_change='rerun')
     if tabs[0].open:
@@ -177,7 +178,7 @@ def semantic_ui(explorer, result):
         return
     st.subheader('Does changing one concept change the retrieved music?',help='Each pair changes an intended acoustic attribute while retaining a similar sentence structure. Text cosine measures how distinct the two prompt vectors are. Top-20 overlap is |A∩B|/20, where A and B are their full-library retrieval sets. Low overlap means the rankings changed, not that the requested attribute was correctly understood. Independent attribute labels would be needed to measure that.')
     st.dataframe([{'Contrast':r['contrast'],'Text–text cosine':r['text_cosine'],'Top-20 retrieved-set overlap':r['top20_overlap']} for r in data['contrasts']],hide_index=True)
-    st.caption('Changed wording can change the retrieved set, but set overlap alone does not tell us whether the intended musical attribute was understood.')
+    takeaway('Changed wording can change the retrieved set, but set overlap alone does not tell us whether the intended musical attribute was understood.')
     choice=st.selectbox('Inspect a controlled contrast',[r['contrast'] for r in data['contrasts']], help='Each prompt pair changes one intended attribute. Compare top-twenty overlap and top-ranked songs to inspect sensitivity to that wording change.')
     row=next(r for r in data['contrasts'] if r['contrast']==choice)
     a,b=st.columns(2)
@@ -192,6 +193,6 @@ def semantic_ui(explorer, result):
         st.info('“Without drums” is a deliberate stress test. High overlap can reveal weak sensitivity to negation, but listening or labelled drum annotations are needed to determine correctness.')
     st.subheader('Does a combined prompt behave like its ingredients?',help='Rank the library separately for descriptions A, B and their natural-language combination. Report the combined prompt’s top-20 overlap with each ingredient’s top-20. This tests changes in retrieval behaviour under composition; an intersection of retrieval sets is not ground truth for the conjunction.')
     st.dataframe([{k:v for k,v in r.items() if k!='examples'} for r in data['compositions']],hide_index=True)
-    st.caption('A combined description may favour one ingredient rather than their conjunction. The overlaps describe retrieval behaviour, not attribute correctness.')
+    takeaway('A combined description may favour one ingredient rather than their conjunction. The overlaps describe retrieval behaviour, not attribute correctness.')
     for row in data['compositions']:
         with section(row['joint_prompt'], help='Inspect retrieval for a composed CLAP text prompt. Top-twenty overlaps compare the combined description with each constituent description.'): st.dataframe(row['examples'],hide_index=True)

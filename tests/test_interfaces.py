@@ -130,7 +130,7 @@ def test_streamlit_tabs_skip_inactive_views_and_retain_foundation_query(tracks, 
     app.session_state["representation_tab"] = "Handcrafted"
     app.run()
     assert not app.exception and "Handcrafted representations" in [node.value for node in app.subheader]
-    assert not app.selectbox and not calls
+    assert [box.label for box in app.selectbox] == ["Representation"] and not calls
     # Vedant's view keeps its own namespaced state and asks for a rebuild when caches are missing.
     app.session_state["representation_tab"] = "Spectrogram"
     app.run()
