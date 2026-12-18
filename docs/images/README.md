@@ -17,3 +17,5 @@ Metadata comes from [FMA](https://github.com/mdeff/fma), licensed CC BY 4.0. Ori
 `clap_language_analysis.png` and `mert_analysis.png` show the current foundation studies. `clap_listening_lab.png` shows vector-path diagnostics, a real crossfaded source-audio preview, and CLAP text-direction steering. These are captured by `scripts/check_analysis.py`, which also verifies actual WAV playback and MERT’s language-tab removal.
 
 `listening_comparison.png` shows the vector-guided and seeded random crossfade players side by side. Playback tests verify the cursor, both active song cards and 50/50 gains during a real overlap, seek behavior and automatic pause of the other comparison player.
+
+`spectrogram_query.gif` is a silent recording of the real Streamlit STFT/PCA library-query workflow: choosing Food (AWOL, FMA track 2), finding neighbours and inspecting a tile. It contains interface screenshots and derived spectrograms, with no audio. Reproduce it with `scripts/record_spectrogram_demo.py` while the main app runs on port 8502.

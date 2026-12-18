@@ -11,7 +11,8 @@ def test_gradio_selection_query_and_layout(tracks, monkeypatch):
 
     import app_gradio
 
-    explorer = Explorer(tracks)
+    from music_genome.simple_explorer import Explorer as SimpleExplorer
+    explorer = SimpleExplorer(tracks)
     explorer.features["CLAP"] = normalise(np.random.default_rng(42).normal(size=(20, 8))), {}
     monkeypatch.setattr(app_gradio, "Explorer", lambda: explorer)
     app = app_gradio.create_app()

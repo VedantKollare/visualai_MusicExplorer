@@ -9,9 +9,15 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from music_genome.explorer import Explorer, initial_state
-from music_genome.exports import collection_csv, grid_png
+from music_genome.exports import grid_png
 from music_genome.playback import preview_wav
+from music_genome.simple_explorer import (
+    REPRESENTATIONS,
+    Explorer,
+    collection_csv,
+    initial_state,
+    matching_options,
+)
 
 
 def make_handler(explorer, upload_directory):
@@ -48,6 +54,8 @@ def make_handler(explorer, upload_directory):
             request = urlparse(self.path)
             if request.path == "/":
                 self.send(Path(__file__).with_name("native_ui.html").read_bytes(), "text/html; charset=utf-8")
+            elif request.path == "/representations":
+                self.send_json(REPRESENTATIONS)
             elif request.path == "/songs":
                 self.send_json(explorer.song_choices())
             elif request.path == "/tags":
@@ -90,6 +98,8 @@ def make_handler(explorer, upload_directory):
                     return
                 payload = json.loads(body)
                 state = {**initial_state(), **payload["state"]}
+                state["weights"], state["attribute_ranges"] = matching_options(
+                    [state["weights"][g] for g in initial_state()["weights"]], state["attribute_ranges"])
                 if self.path == "/export":
                     if payload["format"] == "csv":
                         self.send(collection_csv(explorer, state).encode("utf-8"), "text/csv; charset=utf-8",
@@ -108,7 +118,7 @@ def make_handler(explorer, upload_directory):
                     state.update(order="Similarity", page=1)
                     if state["query"]["kind"] == "example":
                         state["selected_id"] = state["query"]["value"]
-                if state["model"] == "MERT" and state["query"] and state["query"]["kind"] == "text":
+                if state["model"] != "CLAP" and state["query"] and state["query"]["kind"] == "text":
                     state.update(query=None, order="Original")
                 grid = explorer.build(state)[0]
                 if "click" in payload:
@@ -117,7 +127,17 @@ def make_handler(explorer, upload_directory):
                 grid, summary, details, audio = explorer.build(state)
                 state["page"] = grid.page
                 comparison = explorer.comparison(state)
-                self.send_json({"image": base64.b64encode(grid_png(grid)).decode(), "state": state,
+                def picture(query=False):
+                    image = explorer.representation_image(state, query=query)
+                    if image is None:
+                        return None
+                    import io
+                    buffer = io.BytesIO()
+                    image.save(buffer, "PNG")
+                    return base64.b64encode(buffer.getvalue()).decode()
+
+                self.send_json({"query_image": picture(True), "selected_image": picture(),
+                                "matches": explorer.ranked_details(state), "image": base64.b64encode(grid_png(grid)).decode(), "state": state,
                                 "pages": grid.pages, "total": grid.total, "visible": len(grid.cells),
                                 "comparison_image": base64.b64encode(grid_png(comparison)).decode() if comparison else None,
                                 "summary": summary, "details": details,

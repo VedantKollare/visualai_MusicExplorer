@@ -3,10 +3,17 @@ import uuid
 
 import gradio as gr
 
-from music_genome.explorer import Explorer, initial_state
-from music_genome.exports import collection_csv, grid_png
+from music_genome.exports import grid_png
 from music_genome.playback import preview_wav
-from music_genome.settings import CACHE, LAYOUTS, MODELS, ORDERS, TAG_GROUPS
+from music_genome.settings import CACHE, LAYOUTS, ORDERS, TAG_GROUPS
+from music_genome.simple_explorer import (
+    REPRESENTATIONS,
+    Explorer,
+    collection_csv,
+    hc,
+    initial_state,
+    matching_options,
+)
 
 
 def create_app():
@@ -27,17 +34,27 @@ def create_app():
             else:
                 audio = gr.update(value=audio, label="Selected excerpt")
             return (grid.image, summary, details, audio, {**state, "page": grid.page},
-                    gr.update(value=comparison.image if comparison else None, visible=comparison is not None))
+                    gr.update(value=comparison.image if comparison else None, visible=comparison is not None),
+                    explorer.representation_image(state, query=True), explorer.representation_image(state),
+                    explorer.ranked_details(state))
         except (ValueError, OSError, RuntimeError) as exc:
             raise gr.Error(str(exc)) from exc
 
     def controls(model, order, layout, seed, columns, page, k, metadata_filter, state):
         state = {**state, "model": model, "order": order, "layout": layout, "seed": int(seed),
                  "columns": int(columns), "page": int(page), "k": int(k), "metadata_filter": metadata_filter}
-        if model == "MERT" and state["query"] and state["query"]["kind"] == "text":
+        if model != "CLAP" and state["query"] and state["query"]["kind"] == "text":
             state.update(query=None, order="Original")
         result = present(state)
         return (*result, result[4]["order"], result[4]["page"])
+
+    def matching(*values):
+        *weights, ranges, state = values
+        try:
+            weights, ranges = matching_options(weights, ranges)
+            return (*present({**state, "weights": weights, "attribute_ranges": ranges, "page": 1}), 1)
+        except (ValueError, TypeError) as exc:
+            raise gr.Error(str(exc)) from exc
 
     def select(state, evt: gr.SelectData):
         grid = explorer.build(state)[0]
@@ -108,10 +125,15 @@ def create_app():
 
     with gr.Blocks(title="Sound Atlas", theme=gr.themes.Soft(), analytics_enabled=False) as demo:
         state = gr.State(initial_state())
-        gr.Markdown("# Sound Atlas\nTejas · learned music similarity · select a square to inspect and listen")
+        gr.Markdown("# Sound Atlas\nExplore spectrograms, handcrafted descriptors and foundation models. Select a tile to inspect and listen. Streamlit is the main application; this is the lightweight exploration interface.")
         with gr.Row():
             with gr.Column(scale=1):
-                model = gr.Dropdown(list(MODELS), value="CLAP", label="Embedding model")
+                model = gr.Dropdown(REPRESENTATIONS, value="stft_pca", label="Representation")
+                with gr.Accordion("Handcrafted matching options", open=False):
+                    weights = [gr.Slider(0, 3, value=1, step=0.25, label=g.title()) for g in hc.GROUPS]
+                    ranges = gr.Textbox(value="{}", label="Raw attribute ranges (JSON)",
+                                        info='Example: {"Tempo (BPM)": [80, 140]}. Keys: ' + ", ".join(hc.ATTRIBUTES))
+                    matching_button = gr.Button("Apply handcrafted options")
                 order = gr.Dropdown(ORDERS, value="Original", label="Track ordering")
                 layout = gr.Dropdown(LAYOUTS, value="Raster", label="Grid traversal")
                 metadata_filter = gr.Textbox(label="Metadata filter", placeholder="Track, artist or tag words")
@@ -133,8 +155,8 @@ def create_app():
                 k = gr.Slider(1, 64, value=8, step=1, label="Nearest neighbours K")
                 apply = gr.Button("Apply view")
                 example = gr.Button("Find neighbours of selected track", variant="primary")
-                description = gr.Textbox(label="CLAP music description", placeholder="Slow instrumental jazz with piano")
-                text_search = gr.Button("Search by description")
+                description = gr.Textbox(interactive=False, label="CLAP music description", placeholder="Slow instrumental jazz with piano")
+                text_search = gr.Button("Search by description", interactive=False)
                 source = gr.Radio(["Library song", "Audio file"], value="Library song", label="Audio query source")
                 song = gr.Dropdown(explorer.song_choices(), label="Choose a library song", filterable=True,
                                    value=None, allow_custom_value=False)
@@ -155,9 +177,14 @@ def create_app():
                                       interactive=False, show_download_button=True)
                     comparison_canvas = gr.Image(label="Same tracks · second traversal", type="pil",
                                                  interactive=False, visible=False)
+                with gr.Row():
+                    query_image = gr.Image(label="Query representation · spectrogram / fingerprint", type="pil", interactive=False)
+                    selected_image = gr.Image(label="Selected result representation", type="pil", interactive=False)
+                ranked = gr.JSON(label="Ranked matches · cosine higher / handcrafted distance lower")
                 details = gr.JSON(label="Selected track metadata")
-        outputs = [canvas, status, details, audio, state, comparison_canvas]
+        outputs = [canvas, status, details, audio, state, comparison_canvas, query_image, selected_image, ranked]
         demo.load(present, state, outputs)
+        matching_button.click(matching, weights + [ranges, state], outputs + [page])
         inputs = [model, order, layout, seed, columns, page, k, metadata_filter, state]
         apply.click(controls, inputs, outputs + [order, page])
         model.change(controls, inputs, outputs + [order, page])
@@ -181,12 +208,12 @@ def create_app():
         model.change(lambda value: (gr.update(interactive=value == "CLAP"), gr.update(interactive=value == "CLAP")),
                      model, [description, text_search])
         # Reset the controls and state together to prevent stale query settings.
-        reset.click(lambda: (*present(initial_state()), "CLAP", "Original", "Raster", "", 42, 4, 1, 8,
+        reset.click(lambda: (*present(initial_state()), "stft_pca", "Original", "Raster", "", 42, 4, 1, 8,
                             "Library song", None, None, 16, "Genre",
-                            gr.update(choices=explorer.tag_choices(), value=""), False, False, "Hilbert", None, None),
+                            gr.update(choices=explorer.tag_choices(), value=""), False, False, "Hilbert", None, None, *([1.0] * len(hc.GROUPS)), "{}"),
                     outputs=outputs + [model, order, layout, metadata_filter, seed, columns, page, k,
                                        source, song, upload, page_size, tag_group, tag, show_path,
-                                       compare, compare_layout, csv_download, png_download])
+                                       compare, compare_layout, csv_download, png_download] + weights + [ranges])
     return demo
 
 

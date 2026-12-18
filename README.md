@@ -2,13 +2,19 @@
 
 A shared music explorer comparing foundation-model embeddings, measured audio descriptors and spectrogram image descriptors. **8,000 FMA Small originals are retained; the common playable catalog contains 7,988 songs.** The other 12 remain in the inventory with explicit exclusion reasons.
 
+**Streamlit is the main, most complete application.** Gradio and native Python provide simpler alternatives with the same essential querying and exploration across spectrograms, handcrafted descriptors and foundation models.
+
+![Spectrogram query: choose a library song, find similar tracks, inspect results and change the grid traversal](docs/images/spectrogram_query.gif)
+
+The GIF records the real Streamlit STFT/PCA explorer: a library-song query keeps its spectrogram visible while the nearest neighbours are inspected.
+
 ## People and individual READMEs
 
-| Person | Method and responsibility | Documentation |
-| --- | --- | --- |
-| **1 — Tejas Rao** | CLAP/MERT, common dataset/controller/grid/playback, shared Streamlit UI and representation Atlas | [Tejas README](README_TEJAS.md) |
-| **2 — Aryan** | 115 interpretable audio descriptors, weighted group distances and attribute queries | [Aryan README](README_ARYAN.md) |
-| **3 — Vedant** | STFT/Mel/CQT pictures, HOG/LBP, pixel/PCA descriptors, spectrogram thumbnails and analysis | [Vedant README](README_VEDANT.md) |
+| Person                   | Method and responsibility                                                                        | Documentation                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| **1 — Tejas Rao** | CLAP/MERT, common dataset/controller/grid/playback, shared Streamlit UI and representation Atlas | [Tejas README](README_TEJAS.md)   |
+| **2 — Aryan**     | 115 interpretable audio descriptors, weighted group distances and attribute queries              | [Aryan README](README_ARYAN.md)   |
+| **3 — Vedant**    | STFT/Mel/CQT pictures, HOG/LBP, pixel/PCA descriptors, spectrogram thumbnails and analysis       | [Vedant README](README_VEDANT.md) |
 
 [CONTRIBUTIONS.md](CONTRIBUTIONS.md) maps files to contributors and identifies extensions to shared files. Vedant's implementation is maintained on `feature/person-3-spectrogram`; its guide and file attribution are in [README_VEDANT.md](README_VEDANT.md).
 
@@ -74,15 +80,15 @@ Generated features, model weights and audio stay local. Fetching a collaborator'
 
 Open **http://127.0.0.1:8502**.
 
-| View | What it provides |
-| --- | --- |
-| Dataset (opens first) | Corpus description; artist/album concentration, genre overlap, secondary tags and cached acoustic EDA |
-| Querying / Exploring → Foundation models | CLAP descriptions, library/upload audio queries, tile playback and side-panel cosine scores |
-| Querying / Exploring → Handcrafted | Weighted descriptor queries, attribute ranges and separate query/result fingerprints |
-| Querying / Exploring → Spectrogram | STFT/PCA by default; HOG/LBP and direct pixels selectable, with visible query spectrograms and tile playback |
-| Embedding Atlas | CLAP/MERT/Handcrafted and all spectrogram spaces, UMAP/t-SNE, genre colours, thumbnails and audio |
-| Similarity paths | CLAP/MERT song routes, inline previews, random-route comparison and CLAP text steering |
-| Analysis | Three scrollable comparison questions (genre grouping, genre prediction and descriptor contributions), language correspondence, stability under edits, agreement and fusion |
+| View                                      | What it provides                                                                                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dataset (opens first)                     | Corpus description; artist/album concentration, genre overlap, secondary tags and cached acoustic EDA                                                                       |
+| Querying / Exploring → Foundation models | CLAP descriptions, library/upload audio queries, tile playback and side-panel cosine scores                                                                                 |
+| Querying / Exploring → Handcrafted       | Weighted descriptor queries, attribute ranges and separate query/result fingerprints                                                                                        |
+| Querying / Exploring → Spectrogram       | STFT/PCA by default; HOG/LBP and direct pixels selectable, with visible query spectrograms and tile playback                                                                |
+| Embedding Atlas                           | CLAP/MERT/Handcrafted and all spectrogram spaces, UMAP/t-SNE, genre colours, thumbnails and audio                                                                           |
+| Similarity paths                          | CLAP/MERT song routes, inline previews, random-route comparison and CLAP text steering                                                                                      |
+| Analysis                                  | Three scrollable comparison questions (genre grouping, genre prediction and descriptor contributions), language correspondence, stability under edits, agreement and fusion |
 
 [Dataset EDA methods](docs/DATASET_EDA.md) describe the counts, acoustic summaries and sampling limits.
 
@@ -90,7 +96,29 @@ The Querying / Exploring representation selector offers Spectrogram, Handcrafted
 
 Inactive views skip expensive work. Query-reference controls stay beside inputs, and tiles provide their own playback controls. The shared grid offers original/random/similarity order and raster/Hilbert/zigzag/spiral traversal. Collection filters, comparison, pagination and CSV/PNG exports remain available. Explanations live in tooltips or collapsed help.
 
-The assignment requires native Python, Gradio and Streamlit deliverables. Foundation versions are available through `scripts/fma.py native` and `gradio`; Vedant adds `spectro-native` and `spectro-gradio`. Aryan's native/Gradio view remains pending. Atlas is Streamlit-only in this phase.
+### Gradio and native Python alternatives
+
+Use the same Python 3.12 virtual environment, prepared FMA manifest and representation caches as Streamlit. No separate extraction is needed. Missing caches produce an error with preparation instructions; library queries reuse cached vectors without loading foundation-model weights.
+
+```bash
+# Gradio — http://127.0.0.1:7860
+.venv/bin/python scripts/fma.py gradio
+
+# Native Python — http://127.0.0.1:8000
+.venv/bin/python scripts/fma.py native
+# Optional alternative port:
+.venv/bin/python scripts/fma.py native --port 8001
+```
+
+The **native implementation** uses Python's standard-library HTTP server and a local HTML/JavaScript interface, with no Gradio or Streamlit runtime. Open the printed local URL; stop either app with Ctrl+C.
+
+Both alternatives start in **STFT + PCA** and offer all 15 spaces: STFT/Mel/CQT × HOG/LBP/pixels/PCA, Handcrafted, CLAP and MERT. Choose a library song and search, upload a short audio clip (under 25 MB; first 30 seconds analysed), or select a tile and find its neighbours. CLAP alone supports text descriptions. Switching representations retains compatible audio queries and recomputes rankings; switching away from CLAP clears a text query.
+
+Both include metadata/tag filters, top-K, original/random/similarity ordering, five grid traversals, pagination, side-by-side layouts, query/selected playback, separate query/result spectrograms or handcrafted fingerprints, ranked scores and CSV/PNG exports. Under **Handcrafted matching options**, adjust the six group weights (at least one must be positive); optional raw attribute ranges use JSON, for example `{"Tempo (BPM)": [80, 140]}`. Apply the options to rerank using the same calibrated distances as Streamlit. Spectrograms use CSLS ordering with raw cosine scores; handcrafted uses weighted distances, where lower is closer. Scores are not probabilities or comparable across methods.
+
+These alternatives satisfy the core interactive exploration deliverables. Use **Streamlit** for the full dataset EDA, Embedding Atlas, similarity paths, analysis, richer playback and fullscreen/zoom controls. The original standalone `spectro-gradio` and Tkinter `spectro-native` commands remain available as focused spectrogram adapters; the unified `gradio` and `native` commands above are recommended for exploring all three methods.
+
+With both alternatives running, validate all 15 library-query rankings and handcrafted range/weight exports using `.venv/bin/python scripts/check_simple_interfaces.py`. To reproduce the README GIF with Streamlit running on port 8502, install `requirements-dev.txt` and Playwright Chromium, then run `.venv/bin/python scripts/record_spectrogram_demo.py`.
 
 ## Stop a server
 
@@ -109,36 +137,36 @@ kill -TERM <PID>
 
 ## Common modules and file ownership
 
-| Area | Main files | Contribution |
-| --- | --- | --- |
-| Data | `prepare_fma*.py`, `music_genome/{dataset,audio,downloads,fma,remote_zip}.py` | Tejas, shared by all |
-| Foundation models | `encoders.py`, `features.py`, `ui/foundation.py`, `extract_features.py` | Tejas |
-| Query, grids, playback | `explorer.py`, `similarity.py`, `grid.py`, `exports.py`, `playback.py`, `tile_player.py`, `tile_player_assets/` | Tejas base; Vedant extends shared adapters for its spaces |
-| Handcrafted | `handcrafted.py`, `ui/handcrafted.py`, `scripts/handcrafted.py`, `tests/test_handcrafted.py` | Aryan base; Tejas adds full-catalog/UI integration and query fingerprints |
-| Atlas | `atlas_sources.py`, `projections.py`, `atlas_media.py`, `ui/atlas.py`, Atlas scripts/tests | Tejas shared integration |
-| Panel workspace | `ui/workspace.py`, `ui/theme.css`, `ui/chart_panel.py`, `scripts/check_workspace.py` | Tejas shared UI integration for all three prongs |
-| Spectrograms | `music_genome/spectro/`, `ui/spectrogram.py`, `extract_spectrograms.py`, spectrogram apps/scripts/tests/docs | Vedant on its feature branch |
+| Area                   | Main files                                                                                                                    | Contribution                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Data                   | `prepare_fma*.py`, `music_genome/{dataset,audio,downloads,fma,remote_zip}.py`                                             | Tejas, shared by all                                                      |
+| Foundation models      | `encoders.py`, `features.py`, `ui/foundation.py`, `extract_features.py`                                               | Tejas                                                                     |
+| Query, grids, playback | `explorer.py`, `similarity.py`, `grid.py`, `exports.py`, `playback.py`, `tile_player.py`, `tile_player_assets/` | Tejas base; Vedant extends shared adapters for its spaces                 |
+| Handcrafted            | `handcrafted.py`, `ui/handcrafted.py`, `scripts/handcrafted.py`, `tests/test_handcrafted.py`                          | Aryan base; Tejas adds full-catalog/UI integration and query fingerprints |
+| Atlas                  | `atlas_sources.py`, `projections.py`, `atlas_media.py`, `ui/atlas.py`, Atlas scripts/tests                            | Tejas shared integration                                                  |
+| Panel workspace        | `ui/workspace.py`, `ui/theme.css`, `ui/chart_panel.py`, `scripts/check_workspace.py`                                  | Tejas shared UI integration for all three prongs                          |
+| Spectrograms           | `music_genome/spectro/`, `ui/spectrogram.py`, `extract_spectrograms.py`, spectrogram apps/scripts/tests/docs            | Vedant on its feature branch                                              |
 
 Paths in this table are relative to `music_genome/` unless otherwise qualified. The [detailed contribution map](CONTRIBUTIONS.md) lists complete paths and shared-file changes.
 
 ## Vedant contribution files
 
-| Files | Contribution |
-| --- | --- |
-| `music_genome/spectro/transforms.py` | Vedant: STFT/Mel/CQT numerical tensors and frozen audio preparation |
-| `music_genome/spectro/descriptors.py` | Vedant: HOG/LBP; later shared integration: direct-pixel/PCA descriptors |
-| `music_genome/spectro/pca.py` | Shared integration: corpus-fitted PCA descriptor, preserving ≥95% variance of the full canonical tensor |
-| `music_genome/spectro/store.py` | Vedant cache/query adapters, extended with fitted PCA model persistence |
-| `music_genome/spectro/display.py`, `music_genome/spectro/native_audio.py` | Vedant: spectrogram thumbnails/plots and native playback |
-| `music_genome/ui/spectrogram.py` | Vedant view, extended with main styling and separate visible query pictures |
-| `extract_spectrograms.py` | Vedant extraction; extended with feature-only reuse and descriptor selection |
-| `app_gradio_spectrogram.py`, `app_native_spectrogram.py` | Vedant's additional UI adapters |
-| `music_genome/spectro/analysis.py`, `scripts/spectro_analysis.py` | Vedant analysis tooling; PCA perturbations reuse the reference model |
-| `scripts/validate_spectrograms.py`, `scripts/check_spectrogram_ui.py` | Shared integration: complete-cache and live-browser checks |
-| `tests/test_spectrogram.py`, `tests/test_spectrogram_interfaces.py`, `tests/test_spectro_analysis.py` | Vedant tests plus later integration/PCA/query-picture checks |
-| `README_VEDANT.md`, `docs/SPECTROGRAM*.md`, `docs/images/spectro_analysis_*.png` | Individual guide and original study/figures; the original six-space study predates PCA/pixels |
+| Files                                                                                                       | Contribution                                                                                             |
+| ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `music_genome/spectro/transforms.py`                                                                      | Vedant: STFT/Mel/CQT numerical tensors and frozen audio preparation                                      |
+| `music_genome/spectro/descriptors.py`                                                                     | Vedant: HOG/LBP; later shared integration: direct-pixel/PCA descriptors                                  |
+| `music_genome/spectro/pca.py`                                                                             | Shared integration: corpus-fitted PCA descriptor, preserving ≥95% variance of the full canonical tensor |
+| `music_genome/spectro/store.py`                                                                           | Vedant cache/query adapters, extended with fitted PCA model persistence                                  |
+| `music_genome/spectro/display.py`, `music_genome/spectro/native_audio.py`                               | Vedant: spectrogram thumbnails/plots and native playback                                                 |
+| `music_genome/ui/spectrogram.py`                                                                          | Vedant view, extended with main styling and separate visible query pictures                              |
+| `extract_spectrograms.py`                                                                                 | Vedant extraction; extended with feature-only reuse and descriptor selection                             |
+| `app_gradio_spectrogram.py`, `app_native_spectrogram.py`                                                | Vedant's additional UI adapters                                                                          |
+| `music_genome/spectro/analysis.py`, `scripts/spectro_analysis.py`                                       | Vedant analysis tooling; PCA perturbations reuse the reference model                                     |
+| `scripts/validate_spectrograms.py`, `scripts/check_spectrogram_ui.py`                                   | Shared integration: complete-cache and live-browser checks                                               |
+| `tests/test_spectrogram.py`, `tests/test_spectrogram_interfaces.py`, `tests/test_spectro_analysis.py` | Vedant tests plus later integration/PCA/query-picture checks                                             |
+| `README_VEDANT.md`, `docs/SPECTROGRAM*.md`, `docs/images/spectro_analysis_*.png`                      | Individual guide and original study/figures; the original six-space study predates PCA/pixels            |
 
-Full attribution, including Vedant's extensions to the common controller/grid/ranking modules, is in [Vedant's README](README_VEDANT.md) and [CONTRIBUTIONS.md](CONTRIBUTIONS.md). PCA is used as a retrieval vector; the Atlas plotting layouts are separate. All new descriptors are built for the same 7,987 valid spectrogram songs.
+Full attribution, including Vedant's extensions to the common controller/grid/ranking modules, is in [Vedant&#39;s README](README_VEDANT.md) and [CONTRIBUTIONS.md](CONTRIBUTIONS.md). PCA is used as a retrieval vector; the Atlas plotting layouts are separate. All new descriptors are built for the same 7,987 valid spectrogram songs.
 
 The [250-song stability study](docs/STABILITY.md) compares gain, pitch, tempo, noise and filtering across all 15 spaces. Open **Analysis → What survives audio edits?** for the measured results, including in the audio-free setup.
 
@@ -157,7 +185,7 @@ The [250-song stability study](docs/STABILITY.md) compares gain, pitch, tempo, n
 
 Scores have representation-specific meanings: foundation models use cosine; handcrafted querying uses weighted calibrated group distance; Vedant uses its declared spectrogram ranking policy. Numeric scales are not confidence percentages and should not be compared across prongs. Atlas distances are 2D approximations and do not replace query metrics. See [validation scope](docs/VALIDATION.md) and [MERT score diagnostics](docs/SIMILARITY_DIAGNOSTIC.md).
 
-## Collaboration and licensing
+## Collaboration and licensing[f]()
 
 Work on individual feature branches and review shared-core changes before integration. Reuse the common ID, filtering, ordering, traversal, hit mapping and playback functions. Each student owns their method and individual report; shared infrastructure is not an independent contribution by all three. Follow [COLLABORATOR_NOTES.md](COLLABORATOR_NOTES.md) and the [project brief](Music_Genome_Project_Brief.md).
 

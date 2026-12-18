@@ -24,10 +24,16 @@
   audio { width: min(100%, 550px); margin: 16px 0; }
   @media (max-width: 700px) { main { grid-template-columns: 1fr; padding: 12px; } }
 </style>
-<header><h1>Sound Atlas</h1><span>Tejas · Explore music through learned similarity</span></header>
+<header><h1>Sound Atlas</h1><span>Explore spectrograms, handcrafted descriptors and foundation models · Streamlit is the main application</span></header>
 <main>
   <aside>
-    <label for="model">Embedding model</label><select id="model"><option>CLAP</option><option>MERT</option></select>
+    <label for="model">Representation</label><select id="model"><option value="stft_pca">STFT + PCA</option></select>
+    <details id="matching_options"><summary>Handcrafted matching options</summary>
+      <div id="weight_controls"></div>
+      <label for="ranges">Raw attribute ranges (JSON)</label><input id="ranges" value="{}">
+      <p>Example: {"Tempo (BPM)": [80, 140]}. Other keys: Loudness (RMS mean), Onset rate (onsets/s), Brightness (centroid Hz), Local repetition (cosine).</p>
+      <button id="matching_apply">Apply handcrafted options</button>
+    </details>
     <label for="order">Track ordering</label><select id="order"><option>Original</option><option>Random</option><option>Similarity</option></select>
     <label for="layout">Grid traversal</label><select id="layout"><option>Raster</option><option>Hilbert</option><option>Zigzag</option><option>Spiral inward</option><option>Spiral outward</option></select>
     <label for="metadata_filter">Metadata filter</label><input id="metadata_filter" placeholder="Track, artist or tag words">
@@ -74,18 +80,23 @@
     <p>Click a square to inspect and listen. Mint = selected · gold = retrieved.</p>
     <div class="toolbar"><button id="previous">← Previous page</button><button id="next">Next page →</button></div>
     <p id="compare_caption" hidden>Same tracks and scores in both grids; only placement changes. Path numbers show this page's placement sequence.</p>
+    <div class="toolbar">
+      <figure id="query_picture" hidden><figcaption>Query representation</figcaption><img id="query_image" alt="Query spectrogram or descriptor fingerprint" style="max-width:100%;max-height:200px;image-rendering:auto"></figure>
+      <figure id="selected_picture" hidden><figcaption>Selected result representation</figcaption><img id="selected_image" alt="Selected result spectrogram or fingerprint" style="max-width:100%;max-height:200px"></figure>
+    </div>
     <div id="grids">
       <div><p id="primary_label">Raster</p><img class="grid" id="grid" alt="Selectable grid of square track metadata cards"></div>
       <div id="comparison_panel" hidden><p id="comparison_label">Hilbert</p><img class="grid" id="comparison_grid" alt="Same tracks arranged with the second traversal"></div>
     </div>
     <div class="toolbar"><button id="csv_export">Export collection / results CSV</button><button id="png_export">Download current page PNG</button></div>
+    <h2>Ranked matches</h2><p>Cosine: higher is closer. Handcrafted distance: lower is closer. Scores are not probabilities.</p><pre id="matches" style="white-space:pre-wrap"></pre>
     <h2>Selected track</h2>
     <p id="details">Select a square to see its metadata.</p>
   </section>
 </main>
 <script>
 // Send only interface state; Python owns all retrieval and placement logic.
-const defaults = {model: 'CLAP', order: 'Original', layout: 'Raster', metadata_filter: '', seed: 42,
+const defaults = {model: 'stft_pca', order: 'Original', layout: 'Raster', metadata_filter: '', seed: 42,
   columns: 4, page: 1, k: 8, page_size: 16, tag_group: 'Genre', tag: '', show_path: false, compare: false, compare_layout: 'Hilbert'};
 const fields = Object.keys(defaults);
 const numeric = ['seed', 'columns', 'page', 'k', 'page_size'];
@@ -93,6 +104,13 @@ const booleans = ['show_path', 'compare'];
 const element = id => document.getElementById(id);
 let state = {selected_id: null, query: null};
 let songs = [];
+let viewSequence = 0;
+const groups = ['rhythm', 'harmony', 'timbre', 'dynamics', 'texture', 'repetition'];
+for (const group of groups) {
+  const label = document.createElement('label'); label.textContent = group;
+  const input = document.createElement('input'); input.type = 'number'; input.min = 0; input.max = 3; input.step = 0.25; input.value = 1; input.id = 'weight_' + group;
+  element('weight_controls').append(label, input);
+}
 let queryReference = null, playbackContext = 'selected', previousSelected = null;
 
 function referenceLabel() {
@@ -122,14 +140,21 @@ function textAvailability() {
   element('text_search').disabled = element('model').value !== 'CLAP';
 }
 async function show(click, audioQuery, action, comparisonClick=false) {
+  const requestSequence = ++viewSequence;
   element('error').textContent = '';
   element('status').textContent = 'Loading cached features or encoding query…';
   readControls();
   try {
     const response = await fetch('/view', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({state, action, comparison_click: comparisonClick, ...(click ? {click} : {}), ...(audioQuery ? {audio_query: audioQuery} : {})})});
     const result = await response.json();
+    if (requestSequence !== viewSequence) return;
     if (!response.ok) throw new Error(result.error);
     state = result.state;
+    for (const kind of ['query', 'selected']) {
+      element(kind + '_picture').hidden = !result[kind + '_image'];
+      if (result[kind + '_image']) element(kind + '_image').src = 'data:image/png;base64,' + result[kind + '_image'];
+    }
+    element('matches').textContent = result.matches.map(row => `${row.rank}. ${row.song} [${row.track_id}] · ${(row.weighted_distance ?? row.cosine_similarity).toFixed(4)}`).join('\n');
     for (const key of fields) { if (booleans.includes(key)) element(key).checked = state[key]; else element(key).value = state[key]; }
     element('grid').src = 'data:image/png;base64,' + result.image;
     element('primary_label').textContent = state.layout;
@@ -158,12 +183,18 @@ async function show(click, audioQuery, action, comparisonClick=false) {
     player.hidden = !player.getAttribute('src');
     referenceLabel();
     textAvailability();
-  } catch (error) { element('error').textContent = error.message; element('status').textContent = 'Unable to update view'; }
+  } catch (error) { if (requestSequence !== viewSequence) return; element('error').textContent = error.message; element('status').textContent = 'Unable to update view'; }
 }
 function query(kind, value) {
   if (!value) { element('error').textContent = 'Select a track, enter a description or upload audio first.'; return; }
   state.query = {kind, value}; element('order').value = 'Similarity'; element('page').value = 1; show();
 }
+element('matching_apply').onclick = () => {
+  try {
+    state.weights = Object.fromEntries(groups.map(group => [group, Number(element('weight_' + group).value)]));
+    state.attribute_ranges = JSON.parse(element('ranges').value); element('page').value = 1; show();
+  } catch (error) { element('error').textContent = error.message; }
+};
 element('apply').onclick = () => show();
 element('preview_query').onclick = () => {
   if (!queryReference) return;
@@ -224,7 +255,10 @@ element('audio_search').onclick = async () => {
   } catch (error) { element('error').textContent = error.message; }
 };
 element('reset').onclick = async () => {
+  ++viewSequence;
   state = {selected_id: null, query: null};
+  for (const group of groups) element('weight_' + group).value = 1;
+  element('ranges').value = '{}';
   for (const key of fields) { if (booleans.includes(key)) element(key).checked = defaults[key]; else element(key).value = defaults[key]; }
   await loadTags();
   element('description').value = ''; element('upload').value = '';
@@ -233,6 +267,9 @@ element('reset').onclick = async () => {
 };
 fetch('/songs').then(response => response.json()).then(result => { songs = result; songOptions(); })
   .catch(error => { element('error').textContent = 'Cannot load library songs: ' + error.message; });
-loadTags().then(() => show()).catch(error => { element('error').textContent = error.message; });
+Promise.all([loadTags(), fetch('/representations').then(response => response.json()).then(choices => {
+  element('model').replaceChildren(...choices.map(([label, value]) => new Option(label, value)));
+  element('model').value = defaults.model;
+})]).then(() => show()).catch(error => { element('error').textContent = error.message; });
 </script>
 </html>

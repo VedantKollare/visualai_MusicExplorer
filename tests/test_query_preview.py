@@ -61,6 +61,7 @@ def test_score_context_explains_common_direction_without_changing_ranks():
 
 def test_native_reference_endpoint_is_independent_of_selected_result(tracks, tmp_path):
     from app_native import make_handler
+    from music_genome.simple_explorer import Explorer
     explorer = Explorer(tracks)
     explorer.features["MERT"] = normalise(np.eye(len(tracks))), {}
     handler_type = make_handler(explorer, tmp_path)
