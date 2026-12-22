@@ -2,7 +2,7 @@
 
 - **Student:** Vedant Kollare, DATA434/COMP434 Visual AI, Krea University, December 2026
 - **Report:** [Searching for Music by Looking at It (PDF)](reports/Vedant_Report_Spectrograms.pdf)
-- **Showcase video (about 3 min):** link to be added
+- **Showcase video (about 3 min):** [Watch on YouTube](https://youtu.be/mokrkRqBGIs)
 
 I turn each song into a picture of its sound, describe the picture with ordinary image features, and use that to find similar songs. This is one of the three parts of Sound Atlas. The others are by [Tejas](README_TEJAS.md) and [Aryan](README_ARYAN.md).
 
