@@ -1,5 +1,21 @@
 # Aryan — Handcrafted musical descriptors
 
+- **Student:** Aryan · DATA434/COMP434 Visual AI, Krea University · Mini Project, December 2026
+- **Showcase video (about 3 min):** https://youtu.be/Dbupl_sIT44
+- **Report:** [Visual Data Exploration Report (PDF)](reports/Aryan_Report_Handcrafted.pdf)
+
+## AI and collaboration disclosure
+
+| Tool | How it was used | What was checked or modified |
+| --- | --- | --- |
+| Claude (Anthropic) | Brainstorming the project idea, making a structured plan, and helping create the user interface. | Ran the Streamlit and Gradio apps on the full 7,988-song database and checked every reported number against the app's own analysis output. |
+
+- **Collaborators:** Tejas and Vedant (teammates on Sound Atlas).
+- **Nature of collaboration:** shared dataset preparation, the shared app and grid, and a common evaluation protocol. Tejas built the foundation-model embeddings (CLAP, MERT) and the shared app; Vedant built the spectrogram representations and the stability and meta-analysis studies.
+- **My individual contribution:** the 115-descriptor handcrafted representation (extraction, preprocessing, calibrated weighted distance), its interface controls (fingerprints, matching weights, attribute ranges), the comparison of all fifteen representations, and the descriptor ablation.
+
+## Method
+
 Each recording becomes 115 measured audio descriptors. Six independently weighted groups make retrieval interpretable.
 
 | Group | Measurements | Dimensions |
