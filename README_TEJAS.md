@@ -1,4 +1,4 @@
-# Tejas Rao — Foundation models and shared application
+# Tejas Rao: Foundation models and shared application
 
 CLAP and MERT represent recordings as fixed-length vectors. The shared controller handles ID alignment, retrieval, filtering, layout and playback across all methods.
 

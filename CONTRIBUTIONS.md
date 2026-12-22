@@ -12,7 +12,7 @@ This map distinguishes original implementations from later integration; a shared
 
 The inventory includes the Vedant branch so its contribution is visible before it is integrated into `main`. It does not imply that every listed file already exists on every branch. Audio, model weights and generated feature caches are deliberately excluded.
 
-Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Vedant](README_VEDANT.md). Shared setup: [README](README.md).
+Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Vedant](README.md). Shared setup: [README_TEAM](README_TEAM.md).
 
 ## Tejas — Tejas Rao
 

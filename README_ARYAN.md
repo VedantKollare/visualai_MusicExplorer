@@ -1,4 +1,4 @@
-# Aryan — Handcrafted musical descriptors
+# Aryan: Handcrafted musical descriptors
 
 - **Student:** Aryan · DATA434/COMP434 Visual AI, Krea University · Mini Project, December 2026
 - **Showcase video (about 3 min):** https://youtu.be/Dbupl_sIT44
