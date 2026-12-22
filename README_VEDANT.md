@@ -1,44 +1,92 @@
-# Vedant — Spectrogram descriptors and meta-analysis
+# Vedant: searching for music by its spectrogram
 
-STFT, Mel and CQT represent a recording as a time-frequency array. Each transform supports four descriptor families, giving twelve retrieval spaces.
+- **Student:** Vedant Kollare, DATA434/COMP434 Visual AI, Krea University, December 2026
+- **Report:** [Searching for Music by Looking at It (PDF)](reports/Vedant_Report_Spectrograms.pdf)
+- **Showcase video (about 3 min):** link to be added
 
-## Signal and descriptor pipeline
+I turn each song into a picture of its sound, describe the picture with ordinary image features, and use that to find similar songs. This is one of the three parts of Sound Atlas. The others are by [Tejas](README_TEJAS.md) and [Aryan](README_ARYAN.md).
 
-Decode up to 30 seconds, downmix and resample to 22.05 kHz. Reject RMS below 1e-4 and pad short clips to the fixed timeline. Convert magnitudes/power to peak-relative dB, clip to −80…0 dB, resize to 128×256 and quantize to uint8. Frequency increases by row; display code flips the array vertically.
+![Spectrogram search in the app](docs/images/spectrogram_query.gif)
 
-| Descriptor | Construction | Dimensions |
+## What I found
+
+- **Same song and same genre are different problems.** CQT + HOG found the original song at least 94% of the time after every edit I tried. LBP was better at genre but often failed on edited songs.
+- **The descriptor can flip the result.** On the same Mel pictures, HOG scores 0.50 for Hip-Hop and PCA scores 0.10. Random is about 0.12. For Rock and Experimental, PCA is the best of the three.
+- **Some songs show up in everyone's results.** One track was in the top ten of 404 other songs. The CSLS correction brought the largest count down to 126 without lowering genre precision.
+- **Combining methods did not help.** CLAP alone scored 0.547. Joining all five sets of features scored 0.446.
+
+![How often the original song is found after an edit](docs/images/spectro_analysis_robustness.png)
+
+Full results: [spectrogram study](docs/SPECTROGRAM_ANALYSIS.md) and [comparison of all three methods](docs/META_ANALYSIS.md).
+
+## Dataset
+
+FMA Small, from the [Free Music Archive dataset](https://github.com/mdeff/fma): 8,000 clips of up to 30 seconds in 8 genres. 7,988 are usable. My part covers 7,987, because `fma_072059` is almost silent. Metadata is CC BY 4.0 and each song has its own licence. The audio is not in this repository. See [how to download it](docs/FMA_DOWNLOAD.md).
+
+## How it works
+
+Each clip is converted to mono at 22.05 kHz and padded to 30 seconds. Clips with RMS below 1e-4 are rejected. Loudness is measured relative to the loudest point and limited to the range from 80 dB below it. The picture is resized to 128 x 256 and saved as whole numbers from 0 to 255. Three transforms are used: STFT, Mel and CQT.
+
+| Descriptor | What it keeps | Numbers per song |
 | --- | --- | ---: |
-| HOG | Oriented-gradient histograms | 3,780 |
-| LBP | Uniform local-pattern histograms over a 4×4 grid | 160 |
-| Pixels | Mean-pool 4×4 blocks and flatten | 2,048 |
-| PCA | Flatten all 32,768 intensities, subtract the frozen mean, project, L2-normalize | STFT 743; Mel 1,882; CQT 1,803 |
+| HOG | Direction of edges | 3,780 |
+| LBP | Local texture, on a 4 x 4 grid | 160 |
+| Pixels | Average of each 4 x 4 block | 2,048 |
+| PCA | Whole picture, compressed to keep 95% of the variation | STFT 743, Mel 1,882, CQT 1,803 |
 
-PCA retains at least 95% of reference variance, without whitening. Queries reuse the fitted mean/components. Peak-relative scaling discards absolute recording level. Display colors and metadata stay outside feature extraction.
+**Similarity:** the app ranks songs by `2 x cosine - r`, where `r` is a song's average similarity to its own ten nearest songs (CSLS). The score shown on screen is the plain cosine. It is not a percentage.
 
-## Retrieval, coverage and files
+**Grid:** original, random or similarity order, filled row by row, in a zigzag, in a spiral or along a Hilbert curve.
 
-Vectors are L2-normalized. Search ranks by `2 × cosine − reference_neighbour_offset`, the query-dependent part of CSLS with ten neighbours. Displayed scores remain raw cosine. Spectrogram thumbnails and query images use cached numerical tensors.
+## Run it
 
-Each space covers 7,987 tracks. Near-silent `fma_072059` is recorded as unavailable. Align these IDs with CLAP and handcrafted rows for comparisons.
-
-| Files | Purpose |
-| --- | --- |
-| `music_genome/spectro/{transforms,descriptors,store,pca}.py` | Numerical transforms, descriptors, provenance and frozen PCA |
-| `music_genome/spectro/display.py`, `music_genome/ui/spectrogram.py` | Thumbnails, query images and shared explorer adapter |
-| `extract_spectrograms.py`, `scripts/validate_spectrograms.py` | Resumable extraction and cache checks |
-| `music_genome/meta.py`, `scripts/meta_analysis.py` | Cross-space agreement, attribute alignment and equal-weight fusion |
-| `music_genome/analysis/meta/`, `scripts/extend_meta_fusion.py` | Shared UI integration and the three-/four-space fusion extension |
-
-Vedant contributed the original STFT/Mel/CQT and HOG/LBP method and cross-representation study. Direct pixels, full-tensor PCA and later shared UI/fusion extensions are Tejas's integration work. See [attribution](CONTRIBUTIONS.md).
-
-## Reproduce
+Python 3.12 is needed. On Windows use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 
 ```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/download_fma.py
+.venv/bin/python prepare_fma.py
 .venv/bin/python scripts/fma.py spectro-extract --workers 4
 .venv/bin/python scripts/fma.py spectro-validate
+```
+
+| App | Command | Address |
+| --- | --- | --- |
+| Streamlit | `.venv/bin/python scripts/fma.py serve` | http://127.0.0.1:8502 |
+| Gradio | `.venv/bin/python scripts/fma.py gradio` | http://127.0.0.1:7860 |
+| Native Python | `.venv/bin/python scripts/fma.py native` | http://127.0.0.1:8000 |
+
+In Streamlit, open **Querying / Exploring** and choose **Spectrogram**. To run without downloading the audio, use the [shared database](docs/REPRESENTATION_BUNDLE.md).
+
+To repeat the studies:
+
+```bash
+.venv/bin/python scripts/fma.py spectro-analysis --robustness 200 --workers 10
 .venv/bin/python scripts/fma.py meta-analysis
 .venv/bin/python scripts/extend_meta_fusion.py
 .venv/bin/python scripts/prepare_meta_ui.py
 ```
 
-Open **Querying / Exploring → Spectrogram** or **Analysis → Meta-analysis**. Native heatmaps use saved numeric agreement/attribute results; fusion plots show genre precision with artist exclusion. The report retains additional disagreement, Shapley and cost analyses. The [SQLite setup](docs/REPRESENTATION_BUNDLE.md) supports cached spectrogram queries, thumbnails, Atlas and analysis without audio.
+## Main files
+
+| Files | Purpose |
+| --- | --- |
+| `music_genome/spectro/transforms.py`, `descriptors.py`, `store.py`, `pca.py` | Pictures, descriptors, saved features and PCA |
+| `music_genome/spectro/display.py`, `music_genome/ui/spectrogram.py` | Thumbnails and the Streamlit view |
+| `extract_spectrograms.py`, `scripts/validate_spectrograms.py` | Building and checking the features |
+| `music_genome/spectro/analysis.py`, `scripts/spectro_analysis.py` | Genre, repeated results and edited-song tests |
+| `music_genome/meta.py`, `scripts/meta_analysis.py` | Comparison of all three methods |
+| `music_genome/analysis/meta/`, `scripts/extend_meta_fusion.py` | Showing that comparison in the app, and the later fusion tests |
+
+## AI and collaboration disclosure
+
+| Tool | How it was used | What was checked or modified |
+| --- | --- | --- |
+| Claude (Anthropic) | Writing and debugging code, running the analysis, making figures, drafting the report and this README, writing the video script, editing the video and timing its subtitles. | The main precision scores were recomputed from the saved features and matched the earlier results. The automated tests pass. |
+
+- **Collaborators:** Tejas Rao and Aryan. We shared the dataset, the app and the way of measuring results.
+- **My individual contribution:** the STFT, Mel and CQT pictures, the HOG and LBP descriptors, the CSLS correction, the first spectrogram versions of the three apps, the edited-song test on 200 songs, and the comparison between our three methods.
+- **Not mine:** the PCA and pixel descriptors, the later shared app work, the later fusion tests and the 250-song editing study are by Tejas. The measured features are by Aryan.
+
+[CONTRIBUTIONS.md](CONTRIBUTIONS.md) lists every file.

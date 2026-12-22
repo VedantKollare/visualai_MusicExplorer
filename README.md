@@ -12,9 +12,9 @@ The GIF records the real Streamlit STFT/PCA explorer: a library-song query keeps
 
 | Person                   | Method and responsibility                                                                        | Documentation                    |
 | ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **1 — Tejas Rao** | CLAP/MERT, common dataset/controller/grid/playback, shared Streamlit UI and representation Atlas | [Tejas README](README_TEJAS.md)   |
-| **2 — Aryan**     | 115 interpretable audio descriptors, weighted group distances and attribute queries              | [Aryan README](README_ARYAN.md)   |
-| **3 — Vedant**    | STFT/Mel/CQT pictures, HOG/LBP, pixel/PCA descriptors, spectrogram thumbnails and analysis       | [Vedant README](README_VEDANT.md) |
+| **1: Tejas Rao** | CLAP/MERT, common dataset/controller/grid/playback, shared Streamlit UI and representation Atlas | [Tejas README](README_TEJAS.md)   |
+| **2: Aryan**     | 115 interpretable audio descriptors, weighted group distances and attribute queries              | [Aryan README](README_ARYAN.md)   |
+| **3: Vedant**    | STFT/Mel/CQT pictures, HOG/LBP, pixel/PCA descriptors, spectrogram thumbnails and analysis       | [Vedant README](README_VEDANT.md) |
 
 [CONTRIBUTIONS.md](CONTRIBUTIONS.md) maps files to contributors and identifies extensions to shared files. Vedant's implementation is maintained on `feature/person-3-spectrogram`; its guide and file attribution are in [README_VEDANT.md](README_VEDANT.md).
 
@@ -45,11 +45,11 @@ This opens the same Streamlit UI with all 15 spaces, library/saved-description q
 ## Build representations
 
 ```bash
-# Tejas — pinned foundation models
+# Tejas: pinned foundation models
 .venv/bin/python scripts/fma.py extract --model CLAP
 .venv/bin/python scripts/fma.py extract --model MERT
 
-# Aryan — measured descriptors, full catalog by default
+# Aryan: measured descriptors, full catalog by default
 .venv/bin/python scripts/handcrafted.py extract --workers 4
 .venv/bin/python scripts/handcrafted.py validate
 
@@ -92,7 +92,7 @@ Open **http://127.0.0.1:8502**.
 
 [Dataset EDA methods](docs/DATASET_EDA.md) describe the counts, acoustic summaries and sampling limits.
 
-The Querying / Exploring representation selector offers Spectrogram, Handcrafted and Foundation models, in that order. All three explorers share a wider slate control rail, a full-width ordered grid and a collapsible inspection panel below it. The regular rail retains uploads, CLAP descriptions, weights, filters and layout comparisons. Full screen fits all configured rows and columns without scrolling. In its Grid layout controls, **Grid view → Side by side** compares two traversals of the same songs; **Second traversal** chooses the comparison layout. Playback and zoom are shared, and comparison also works for Handcrafted. Its left rail provides library queries and preview, ordering, traversal, columns, song count, metadata filtering, paging and zoom. Full-screen settings update the same view state as the regular controls. Its representation selector also switches STFT/Mel/CQT descriptors, Handcrafted, and CLAP/MERT without leaving full screen; compatible audio queries and grid settings carry over. Zoom supports 1–4× magnification, pointer-centred wheel zoom, drag-to-pan and a Fit reset. The full-screen query spectrogram shares the regular spectrogram preview: a playback cursor, click-to-seek, numeric hover readout and an enlarged preview. Handcrafted queries show their descriptor fingerprint; foundation-model queries show metadata, playback and the cosine similarity method. Search inputs and query representations can collapse without resetting the query. Spectrogram tiles contain only the picture; song names and playback appear on hover or keyboard focus, and remain available on touch screens.
+The Querying / Exploring representation selector offers Spectrogram, Handcrafted and Foundation models, in that order. All three explorers share a wider slate control rail, a full-width ordered grid and a collapsible inspection panel below it. The regular rail retains uploads, CLAP descriptions, weights, filters and layout comparisons. Full screen fits all configured rows and columns without scrolling. In its Grid layout controls, **Grid view → Side by side** compares two traversals of the same songs; **Second traversal** chooses the comparison layout. Playback and zoom are shared, and comparison also works for Handcrafted. Its left rail provides library queries and preview, ordering, traversal, columns, song count, metadata filtering, paging and zoom. Full-screen settings update the same view state as the regular controls. Its representation selector also switches STFT/Mel/CQT descriptors, Handcrafted, and CLAP/MERT without leaving full screen; compatible audio queries and grid settings carry over. Zoom supports 1 to 4× magnification, pointer-centred wheel zoom, drag-to-pan and a Fit reset. The full-screen query spectrogram shares the regular spectrogram preview: a playback cursor, click-to-seek, numeric hover readout and an enlarged preview. Handcrafted queries show their descriptor fingerprint; foundation-model queries show metadata, playback and the cosine similarity method. Search inputs and query representations can collapse without resetting the query. Spectrogram tiles contain only the picture; song names and playback appear on hover or keyboard focus, and remain available on touch screens.
 
 Inactive views skip expensive work. Query-reference controls stay beside inputs, and tiles provide their own playback controls. The shared grid offers original/random/similarity order and raster/Hilbert/zigzag/spiral traversal. Collection filters, comparison, pagination and CSV/PNG exports remain available. Explanations live in tooltips or collapsed help.
 
@@ -101,10 +101,10 @@ Inactive views skip expensive work. Query-reference controls stay beside inputs,
 Use the same Python 3.12 virtual environment, prepared FMA manifest and representation caches as Streamlit. No separate extraction is needed. Missing caches produce an error with preparation instructions; library queries reuse cached vectors without loading foundation-model weights.
 
 ```bash
-# Gradio — http://127.0.0.1:7860
+# Gradio: http://127.0.0.1:7860
 .venv/bin/python scripts/fma.py gradio
 
-# Native Python — http://127.0.0.1:8000
+# Native Python: http://127.0.0.1:8000
 .venv/bin/python scripts/fma.py native
 # Optional alternative port:
 .venv/bin/python scripts/fma.py native --port 8001
@@ -201,7 +201,7 @@ Steering now offers 16 contrasts in both directions (32 orientations). Forward/R
 
 Query references combine playback, metadata and representation in one panel. **Songs shown** controls both browsing page size and query result count. Song pickers support random choices; vector navigation offers any/same/different-genre pairs and inline random-baseline refresh. **Takeaway** summaries sit inside their analysis dropdowns, so each plot and its interpretation expand or collapse together. Analysis navigation and study headings use questions. The comparison page stacks its three questions without an Evaluation selector. Genre prediction leads with its question, then offers model selection and an optional per-genre error view below the overall results. Method and scope dropdowns retain the evaluation details and metric definitions.
 
-Display conventions: sequential heatmaps use a shared ink-to-sage scale; signed correlations use blue–ink–coral with zero at the centre. Display colour maps do not enter any audio descriptor. Streamlit grids render at 3× logical resolution with unchanged cell mapping. Spectrogram thumbnails use on-demand native transform data when local audio is present; representations-only installations retain the canonical tensor’s information limit. Both use the same fixed display colour scale. Visible introductions describe each workspace; analysis drawers expose Method and scope alongside metric hover definitions.
+Display conventions: sequential heatmaps use a shared ink-to-sage scale; signed correlations use blue-ink-coral with zero at the centre. Display colour maps do not enter any audio descriptor. Streamlit grids render at 3× logical resolution with unchanged cell mapping. Spectrogram thumbnails use on-demand native transform data when local audio is present; representations-only installations retain the canonical tensor’s information limit. Both use the same fixed display colour scale. Visible introductions describe each workspace; analysis drawers expose Method and scope alongside metric hover definitions.
 
 Thumbnail titles and metadata use the same offline Source Serif/Source Sans fonts as the app, converted from Streamlit’s installed webfonts into an ignored display cache. Query spectrograms provide a spectrogram preview: a shared ink/slate/sage/champagne intensity palette, tensor-based hover readings, and an audio-clock cursor with click/arrow-key seeking for the active query. Frequency readouts identify pooled bands; dB estimates are peak-relative and quantized. Regular and full-screen query previews share a seekable audio-clock progress bar. Zoom tempers the growth of live tile labels and playback-control text. No display operation changes retrieval features.
 
