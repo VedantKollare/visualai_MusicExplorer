@@ -1,6 +1,6 @@
 # Aryan Grang — Handcrafted musical descriptors
 
-This is **Aryan Grang’s individual contribution guide** for the Option B Sound Atlas project. My lead area is handcrafted descriptors, calibrated distance and fingerprints. The combined report was approved in class; individual guides distinguish each collaborator’s implementation and analysis. [Main submission README](README.md) · [Contribution map](CONTRIBUTIONS.md). Collaborators: Tejas Rao, Vedant Kollare. Shared work included project planning, interface review, experimental interpretation and report discussion; the file tables below identify implementation responsibilities.
+This is **Aryan Grang’s individual contribution guide** for the Option B Sound Atlas project. My lead area is handcrafted descriptors, calibrated distance and fingerprints. The combined report was approved in class; individual guides distinguish each collaborator’s implementation and analysis. [Main submission README and setup](README.md). Collaborators: Tejas Rao and Vedant Kollare.
 
 - **Student:** Aryan Grang · DATA434/COMP434 Visual AI, Krea University · Mini Project, December 2026
 - **Showcase video (about 3 min):** https://youtu.be/Dbupl_sIT44
@@ -13,7 +13,7 @@ This is **Aryan Grang’s individual contribution guide** for the Option B Sound
 | Claude (Anthropic) | Brainstorming the project idea, making a structured plan, and helping create the user interface. | Ran the Streamlit and Gradio apps on the full 7,988-song database and checked every reported number against the app's own analysis output. |
 
 - **Collaborators:** Tejas and Vedant (teammates on Sound Atlas).
-- **Nature of collaboration:** shared dataset preparation, the shared app and grid, and a common evaluation protocol. Tejas built the foundation-model embeddings (CLAP, MERT) and the shared app; Vedant built the spectrogram representations and the stability and meta-analysis studies.
+- **Nature of collaboration:** shared dataset preparation, the shared app and grid, and a common evaluation protocol. Tejas led foundation-model embeddings (CLAP, MERT) and shared app integration; Vedant led spectrogram representations and their original edit-stability and meta-analysis studies. The later shared 250-song edit study is distinct from Vedant's original 200-song study.
 - **My individual contribution:** the 115-descriptor handcrafted representation (extraction, preprocessing, calibrated weighted distance), its interface controls (fingerprints, matching weights, attribute ranges), the comparison of all fifteen representations, and the descriptor ablation.
 
 ## Method
@@ -35,47 +35,25 @@ For group g, distance is the RMS difference of standardized features divided by 
 
 ![Handcrafted query and results](docs/images/handcrafted_query_report.png)
 
-## Representation and files
+## Individual contribution and collaboration
 
-`cache/fma_small/handcrafted_v1/` stores `features_raw.npy`, standardized `features.npy`, `missing_mask.npy`, stable `track_ids.json`, feature/group definitions, extractor configuration and frozen `preprocessing.json`. Rows cover 7,988 usable recordings.
+I led the 115-descriptor representation, including acoustic feature selection, missing-value handling, frozen preprocessing and calibrated weighted group distance. My exploration focuses on explaining a match through the six descriptor groups, query/result fingerprints, adjustable weights and raw attribute ranges. The representation covers all 7,988 playable recordings.
 
-| Files | Purpose |
-| --- | --- |
-| `music_genome/handcrafted.py` | Descriptor extraction, frozen preprocessing, weighting and filtering |
-| `music_genome/ui/handcrafted.py` | Library/upload queries, group weights, raw ranges and fingerprints |
-| `music_genome/ui/handcrafted_representation.py`, `handcrafted_visuals.py` | Expandable method explanation, interactive 115-cell query/result fingerprints and group contributions |
-| `music_genome/analysis/handcrafted/` | Single-group retrieval, ablation and genre distributions |
-| `music_genome/analysis/comparison/` | Shared-ID representation comparison |
-| `scripts/handcrafted.py`, `tests/test_handcrafted*.py` | Extraction, validation and regression checks |
+With Tejas, I worked on descriptor weighting, ablation, genre-retrieval interpretation, dataset preparation and artist-aware evaluation design. With Vedant, I compared acoustic measurements with spectrogram patterns and interpreted edit-stability results. Tejas contributed full-catalogue integration and interactive query fingerprints to the shared interface.
 
-The base descriptor method and ablation are Aryan's. Tejas added shared full-catalog/UI integration and query fingerprints. All methods reuse the common manifest, ordering, traversal and playback adapters. See [attribution](CONTRIBUTIONS.md).
+All three authors contributed to project selection, research questions and scope, shared interface design, cross-representation review, report discussion, figure review and showcase planning. These responsibilities follow Section 6.2 of the [report](docs/report/sound_atlas_report.pdf), including experimental design and interpretation alongside implementation.
 
 ## Reproduce
 
-Complete the [environment, dataset and shared cache setup](docs/SETUP.md) first; then run from the repository root:
-
-```bash
-.venv/bin/python scripts/handcrafted.py extract --workers 4
-.venv/bin/python scripts/handcrafted.py validate
-.venv/bin/python scripts/fma.py serve
-```
+Use the [main README's collapsible setup](README.md#setup-and-dataset) for Python 3.12, dataset or SQLite downloads, handcrafted extraction/validation and all three application launch commands. The shared guide also includes CLAP/MERT and spectrogram caches for cross-method comparisons.
 
 Open **Querying / Exploring → Handcrafted**. Open **How the handcrafted representation works** for the descriptor groups, frozen preprocessing and distance equation. Query/result fingerprints use six interactive bands: hover shows the descriptor, raw units, actual standardized value and imputation status. Colours clip to ±3 for display; retrieval uses the full standardized values. Weighted distances retain their own units.
 
-The [downloadable SQLite bundle](https://drive.google.com/file/d/1ewbFT9HP0wD7SZvrsFna2a6I4DCMAoJR/view?usp=sharing) ([contents](docs/REPRESENTATION_BUNDLE.md)) contains the complete handcrafted cache. Library queries, fingerprints, Atlas and analysis work without recordings. For comparisons with spectrograms, align the common 7,987 IDs and account for missing `fma_072059`. Handcrafted Atlas uses Euclidean distance; search uses calibrated weighted group distance.
+The [SQLite route](README.md#setup-and-dataset) contains the complete handcrafted cache. Library queries, fingerprints, Atlas and analysis work without recordings. For comparisons with spectrograms, align the common 7,987 IDs and account for missing `fma_072059`. Handcrafted Atlas uses Euclidean distance; search uses calibrated weighted group distance.
 
-## Submission and applications
+## Dataset and shared exploration
 
-| Deliverable | Entry point / submission link |
-| --- | --- |
-| Code, dataset and dependencies | [Source repository](https://github.com/tejas-n-rao/visualai_MusicExplorer), [setup/venv/download instructions](docs/SETUP.md), [requirements](requirements.txt), [dataset provenance and licence notes](docs/FMA_DOWNLOAD.md) |
-| Native Python | `.venv/bin/python scripts/fma.py native` → http://127.0.0.1:8000 · [source](app_native.py) |
-| Gradio | `.venv/bin/python scripts/fma.py gradio` → http://127.0.0.1:7860 · [source](app_gradio.py) |
-| Streamlit | `.venv/bin/python scripts/fma.py serve` → http://127.0.0.1:8502 · [source](app_streamlit.py) |
-| Approved combined report | [Combined report PDF](docs/report/sound_atlas_report.pdf) |
-| Approximately three-minute showcase | [Aryan’s showcase video](https://www.youtube.com/watch?v=Dbupl_sIT44) |
-
-Use Python 3.12 in the shared virtual environment. All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement. Stop a server with Ctrl+C.
+All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement.
 
 The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_metadata.zip`) from the [FMA project](https://github.com/mdeff/fma): 8,000 originals, 7,988 playable songs, and 7,987 common spectrogram-covered IDs. [Download checksums, preprocessing and exclusions](docs/FMA_DOWNLOAD.md) identify the subset. Metadata is CC BY 4.0; audio has track-specific licences. Audio, weights and caches stay outside Git.
 

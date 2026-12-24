@@ -44,47 +44,19 @@ Each clip is converted to mono at 22.05 kHz and padded to 30 seconds. Clips with
 
 ## Run it
 
-For all fifteen representation spaces, follow the [shared setup](docs/SETUP.md). The commands below prepare the spectrogram component. Python 3.12 is needed. On Windows use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
+The [main README's collapsible setup](README.md#setup-and-dataset) brings together Python 3.12 environment creation, dataset and SQLite downloads, all fifteen feature spaces, and Streamlit/Gradio/native Python launch commands. It also includes the optional commands for reproducing the original 200-song spectrogram study, meta-analysis and later ranking comparison. The [spectrogram study guide](docs/SPECTROGRAM_ANALYSIS.md) explains the protocols.
 
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/download_fma.py
-.venv/bin/python prepare_fma.py
-.venv/bin/python scripts/fma.py spectro-extract --workers 4
-.venv/bin/python scripts/fma.py spectro-validate
-```
-
-| App | Command | Address |
-| --- | --- | --- |
-| Streamlit | `.venv/bin/python scripts/fma.py serve` | http://127.0.0.1:8502 |
-| Gradio | `.venv/bin/python scripts/fma.py gradio` | http://127.0.0.1:7860 |
-| Native Python | `.venv/bin/python scripts/fma.py native` | http://127.0.0.1:8000 |
-
-In Streamlit, open **Querying / Exploring** and choose **Spectrogram**. To run without downloading the audio, use the [shared database](docs/REPRESENTATION_BUNDLE.md).
-
-To repeat the cross-method studies, first prepare the other representation caches through the shared setup:
-
-```bash
-.venv/bin/python scripts/fma.py spectro-analysis --robustness 200 --workers 10
-.venv/bin/python scripts/fma.py meta-analysis
-.venv/bin/python scripts/extend_meta_fusion.py
-.venv/bin/python scripts/prepare_meta_ui.py
-.venv/bin/python scripts/prepare_song_correlation.py
-```
+In Streamlit, open **Querying / Exploring** and choose **Spectrogram**. Compare original, random and similarity ordering, select a tile and inspect its metadata or neighbours. The SQLite route supports cached exploration without downloading recordings; playback and uploaded-audio queries require the full audio route.
 
 The current 100-query ranking comparison is under **Analysis → Do representations complement each other?**, with All methods, Spectrogram methods and Handcrafted ablations subtabs. Its shared sample and protocols are described in [the ranking-agreement guide](docs/SONG_CORRELATION.md). It is separate from the older five-space meta-analysis.
 
-## Main files
+## Individual contribution and collaboration
 
-| Files | Purpose |
-| --- | --- |
-| `music_genome/spectro/transforms.py`, `descriptors.py`, `store.py`, `pca.py` | Pictures, descriptors, saved features and PCA |
-| `music_genome/spectro/display.py`, `music_genome/ui/spectrogram.py` | Thumbnails and the Streamlit view |
-| `extract_spectrograms.py`, `scripts/validate_spectrograms.py` | Building and checking the features |
-| `music_genome/spectro/analysis.py`, `scripts/spectro_analysis.py` | Genre, repeated results and edited-song tests |
-| `music_genome/meta.py`, `scripts/meta_analysis.py` | Comparison of all three methods |
-| `music_genome/analysis/meta/`, `scripts/extend_meta_fusion.py` | Showing that comparison in the app, and the later fusion tests |
+I led the spectrogram representation family: converting recordings into STFT, Mel and CQT pictures, extracting HOG/LBP descriptors, applying CSLS ranking correction and supporting visual queries. My original experiments compared genre retrieval, repeated-neighbour concentration and recovery after audio edits, including the 200-song edit study and the initial comparison across our three representation families.
+
+With Aryan, I compared acoustic measurements with spectrogram patterns and interpreted edit-stability results. With Tejas, I worked on spectrogram descriptor extensions, query integration, ranking agreement and representation-combination experiments. Tejas added pooled-pixel/PCA descriptors, later shared interface integration and fusion extensions, and the separate 250-song edit study; Aryan led the handcrafted representation.
+
+All three authors contributed to project selection, research questions and scope, shared interface design, cross-representation review, report discussion, figure review and showcase planning. These responsibilities follow the contribution table in Section 6.2 of the [report](docs/report/sound_atlas_report.pdf), including experimental design and interpretation alongside coding.
 
 ## AI and collaboration disclosure
 
@@ -95,8 +67,6 @@ The current 100-query ranking comparison is under **Analysis → Do representati
 - **Collaborators:** Tejas Rao and Aryan. We shared the dataset, the app and the way of measuring results.
 - **My individual contribution:** the STFT, Mel and CQT pictures, the HOG and LBP descriptors, the CSLS correction, the first spectrogram versions of the three apps, the edited-song test on 200 songs, and the comparison between our three methods.
 - **Not mine:** the PCA and pixel descriptors, the later shared app work, the later fusion tests and the 250-song editing study are by Tejas. The measured features are by Aryan.
-
-[CONTRIBUTIONS.md](CONTRIBUTIONS.md) lists every file.
 
 ## Shared application AI assistance
 

@@ -49,6 +49,8 @@ The one skipped test is the optional native Tk adapter check. Warnings concern p
 
 ## Scope and retained evidence
 
+During final README consolidation, **14 focused tests** covering archive download/resume behaviour, FMA preparation helpers and the portable database passed. Thirteen documented command-help checks passed, and all 140 local Markdown link targets existed. Both existing FMA archives passed their published SHA-1 checksums through `download_archive` with network access blocked; the downloader reused them without requests. The 8,000 source IDs, 7,988 playable rows and manifest fingerprint matched the preparation report. Archive and prepared-file sizes/modification times were unchanged. The existing SQLite bundle's `PRAGMA quick_check` returned `ok`, with all 15 representations present. These checks downloaded nothing, reran no full extraction and did not rebuild the database.
+
 Runtime checks reused the existing recordings, manifest and feature caches. The FMA archives, pinned model downloads and full-corpus feature extraction were **not** repeated. Linux/Windows installations, GPU-specific execution and public access/video duration for the supplied links were not tested. The older exact snapshot was not installed into another new environment during this check.
 
 Ignored evidence includes `.cache/clean-install.log`, `install-resolution.json`, `install-completed.json`, `clean-install-tests.log`, `install-runtime-results.json` and the three application logs. The runtime check used separate temporary ports and the public application APIs; Streamlit's testing API checked rendering. No Git commit or push was performed.

@@ -59,7 +59,7 @@ CPU is the portable default. Use `--device mps` or `--device cuda` on supported 
 
 Open [Streamlit on port 8502](http://127.0.0.1:8502). Stop the pilot server before starting the full catalog on that port. Stop with Ctrl+C; otherwise identify its PID with `lsof -nP -iTCP:8502 -sTCP:LISTEN` and run `kill -TERM <PID>`. Native and Gradio use the same corpus through `scripts/fma.py native` and `scripts/fma.py gradio`.
 
-All collaborators must preserve the modular pipeline in [COLLABORATOR_NOTES.md](../COLLABORATOR_NOTES.md). Reuse the shared manifest, preprocessing, ranking, ordering, traversal, click map and playback functions. Each ordering method must use the same cohesive functions. Vedant's thumbnail must be the spectrogram itself; Tejas keeps square metadata tiles. Each student implements and submits their own prong.
+All representations reuse the shared manifest, preprocessing, ranking, ordering, traversal, click map and playback functions described in the [interface guide](INTERFACES.md). Spectrogram views use the spectrogram itself as the thumbnail; foundation-model views use square metadata tiles. The [individual contribution guides](../README.md#collaborators) describe each person's lead area and shared work.
 
 ## Official release identity
 

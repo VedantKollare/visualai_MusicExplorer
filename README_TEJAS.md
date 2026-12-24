@@ -1,6 +1,12 @@
 # Tejas Rao — Foundation models and shared application
 
-This is **Tejas Rao’s individual contribution guide** for the Option B Sound Atlas project. My lead area is foundation models, vector navigation and text-guided steering. The combined report was approved in class; individual guides distinguish each collaborator’s implementation and analysis. [Main submission README](README.md) · [Contribution map](CONTRIBUTIONS.md). Collaborators: Aryan Grang, Vedant Kollare. Shared work included project planning, interface review, experimental interpretation and report discussion; the file tables below identify implementation responsibilities.
+This is **Tejas Rao’s individual contribution guide** for the Option B Sound Atlas project. My lead area is foundation models, vector navigation and text-guided steering. The combined report was approved in class; individual guides distinguish each collaborator’s implementation and analysis. Collaborators: Aryan Grang and Vedant Kollare.
+
+| Submission | Link |
+| --- | --- |
+| Project, code and all setup instructions | [Main README](README.md) |
+| Approved combined report | [Report PDF](docs/report/sound_atlas_report.pdf) |
+| Approximately three-minute showcase | [Tejas’s video](https://youtu.be/rL9g-vyjHyU) |
 
 CLAP and MERT represent recordings as fixed-length vectors. The shared controller handles ID alignment, retrieval, filtering, layout and playback across all methods.
 
@@ -11,32 +17,17 @@ CLAP and MERT represent recordings as fixed-length vectors. The shared controlle
 
 Checkpoints and revisions are pinned in `music_genome/settings.py`. Library queries reuse cached vectors and exclude themselves. Uploads use the same encoder and preprocessing. CLAP descriptions enter its aligned text branch. MERT supports audio queries.
 
-## Files and responsibilities
+## Individual contribution and collaboration
 
-| Files | Purpose |
-| --- | --- |
-| `encoders.py`, `features.py`, `extract_features.py` | Model adapters, resumable extraction and provenance checks |
-| `dataset.py`, `audio.py`, `downloads.py`, `fma.py` | Manifest, excerpt decoding and verified corpus preparation |
-| `explorer.py`, `similarity.py`, `grid.py`, `exports.py` | Shared retrieval, filters, order/traversal and exports |
-| `playback.py`, `tile_player.py`, `tile_player_assets/` | Query previews and one browser playback controller |
-| `atlas_sources.py`, `projections.py`, `ui/atlas.py` | Cached UMAP/t-SNE projections of every registered representation |
-| `analysis/foundation/`, `analysis/stability/`, `portable/` | Foundation analyses, randomized-edit study and SQLite distribution |
-| `app_streamlit.py`, `ui/eda.py`, shared UI adapters | Application shell, analysis navigation and integration |
+I led the CLAP/MERT representation family, including preprocessing, duration-weighted pooling, normalized feature caches and audio/text retrieval. I developed vector interpolation, nearest-unused-song routes and CLAP text-guided steering, and integrated the representation families into the shared application, Atlas and audio-free SQLite workflow.
 
-Module paths are relative to `music_genome/` except root scripts. Aryan owns the handcrafted method; Vedant owns the original spectrogram method. Shared additions include query fingerprints, direct pixels/PCA, UI integration and the fixed-team fusion extension. See [full attribution](CONTRIBUTIONS.md).
+With Aryan, I worked on dataset preparation, artist-aware evaluation design, descriptor weighting, ablation and genre-retrieval interpretation. With Vedant, I worked on spectrogram descriptor extensions, query integration, ranking agreement and representation-combination experiments. My additions included pooled-pixel/PCA descriptors and the later shared 250-song edit study, which is distinct from Vedant's original 200-song study.
 
-## Reproduce
+All three authors contributed to project selection, research questions and scope, shared interface design, cross-representation review, report discussion, figure review and showcase planning. Aryan led handcrafted descriptors and Vedant led the original spectrogram representation. These responsibilities follow the contribution table in Section 6.2 of the [report](docs/report/sound_atlas_report.pdf); shared work includes experimental design and interpretation alongside implementation.
 
-After [environment and dataset setup](docs/SETUP.md), run from the repository:
+## Setup and reproduction
 
-```bash
-.venv/bin/python extract_features.py --model CLAP
-.venv/bin/python extract_features.py --model MERT
-.venv/bin/python scripts/fma.py validate --models CLAP MERT
-.venv/bin/python scripts/fma.py serve
-```
-
-First-time weight acquisition uses `extract_features.py --model CLAP` or `--model MERT` with network access. The FMA runner otherwise uses local weights. Feature NPZ files carry track IDs, model configuration and the manifest fingerprint.
+The [main README's collapsible setup](README.md#setup-and-dataset) contains Python 3.12 environment creation, dataset and SQLite downloads, commands for all three feature families, and native Python/Gradio/Streamlit launch instructions. The full audio route acquires the pinned model weights with the direct `extract_features.py` commands; the FMA runner subsequently uses local weights. Feature caches carry track IDs, configuration and the manifest fingerprint. See [foundation-analysis reproduction](docs/FOUNDATION_ANALYSIS.md) for the experiments.
 
 ## Analysis and interpretation
 
@@ -46,18 +37,9 @@ First-time weight acquisition uses `extract_features.py --model CLAP` or `--mode
 
 Cosines are model-specific. MERT's shared embedding direction gives high different-song cosines, so scores require within-space interpretation. Genre labels measure coarse musical categories. The [audio-free SQLite setup](docs/REPRESENTATION_BUNDLE.md) supports cached library/prompt queries, vector labs and analysis.
 
-## Submission and applications
+## Dataset and shared exploration
 
-| Deliverable | Entry point / submission link |
-| --- | --- |
-| Code, dataset and dependencies | [Source repository](https://github.com/tejas-n-rao/visualai_MusicExplorer), [setup/venv/download instructions](docs/SETUP.md), [requirements](requirements.txt), [dataset provenance and licence notes](docs/FMA_DOWNLOAD.md) |
-| Native Python | `.venv/bin/python scripts/fma.py native` → http://127.0.0.1:8000 · [source](app_native.py) |
-| Gradio | `.venv/bin/python scripts/fma.py gradio` → http://127.0.0.1:7860 · [source](app_gradio.py) |
-| Streamlit | `.venv/bin/python scripts/fma.py serve` → http://127.0.0.1:8502 · [source](app_streamlit.py) |
-| Approved combined report | [Combined report PDF](docs/report/sound_atlas_report.pdf) |
-| Approximately three-minute showcase | [Tejas’s showcase video](https://youtu.be/rL9g-vyjHyU) |
-
-Use Python 3.12 in the shared virtual environment. All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement. Stop a server with Ctrl+C.
+All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement.
 
 The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_metadata.zip`) from the [FMA project](https://github.com/mdeff/fma): 8,000 originals, 7,988 playable songs, and 7,987 common spectrogram-covered IDs. [Download checksums, preprocessing and exclusions](docs/FMA_DOWNLOAD.md) identify the subset. Metadata is CC BY 4.0; audio has track-specific licences. Audio, weights and caches stay outside Git.
 
@@ -68,7 +50,7 @@ The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_met
 - **What surprised me?** MERT’s high cosine between different recordings does not imply stronger genre retrieval. Scores need a representation-specific baseline.
 - **What did I learn?** Vector interpolation defines retrieval targets, but neither a smooth 2D map nor high target-fit cosine establishes perceptually smooth listening transitions. More artist splits and listening studies would strengthen the conclusions.
 
-CLAP leads the common genre-retrieval comparison. The separate handcrafted experiment is shown in the second panel; sample scopes and metrics are defined in the report. See the [combined report](docs/report/sound_atlas_report.pdf) for methods and limits.
+CLAP leads the common genre-retrieval comparison. The [combined report](docs/report/sound_atlas_report.pdf) defines sample scopes, metrics and limitations.
 
 ## AI use disclosure
 
