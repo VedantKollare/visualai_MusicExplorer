@@ -12,10 +12,64 @@ from .charts import agreement_cells, attribute_cells, heatmap, fusion_comparison
 RESULTS = Path(__file__).with_name('agreement_results.json')
 
 
+
+def _ranking_panel(study, spaces, defaults, key, count, candidates):
+    selected = st.multiselect('Methods to compare', spaces, default=defaults,
+        format_func=lambda name: study['labels'][name], key=key)
+    names = [study['labels'][name] for name in selected]
+    cells = agreement_cells(study, 'spearman')
+    shown = cells[cells.Row.isin(names) & cells.Column.isin(names)]
+    if len(selected) < 2:
+        st.info('Choose at least two methods to compare their rankings.')
+        return
+    with chart_panel('Full-catalogue ranking agreement',
+            f'{count} genre-stratified queries · {candidates:,} candidates per query',
+            'Compare full rankings for the same query songs. Hover for mean Spearman and query-bootstrap intervals.',
+            metrics=('Spearman correlation', '95% interval')):
+        st.altair_chart(heatmap(shown, 'Ranking agreement', names, names, signed=True), width='stretch')
+    strongest = shown[shown.Row.ne(shown.Column)].sort_values('Value', ascending=False).iloc[0]
+    takeaway(f'{strongest.Row} and {strongest.Column} have the strongest agreement among the selected methods (ρ = {strongest.Value:.3f}). Similar full rankings need not yield the same first ten songs or the same genre accuracy.')
+
+
+def render_ranking_agreement(correlation, path):
+    count, candidates = correlation['queries'], correlation['candidates_per_query']
+    with question_section('How similarly do all methods rank the catalogue?',
+            results=f'Spearman correlation · {count} query songs',
+            help=f'{count} query songs are sampled across eight genres with seed {correlation["seed"]}. All methods rank the same {candidates:,} candidates per query, excluding self and retaining same-artist songs. Raw cosine is used before CSLS; Handcrafted uses negative calibrated group distance. Spearman uses average ranks for ties. Cells average per-query correlations; 95% intervals bootstrap query songs with the gallery fixed. Handcrafted ablations remove one group at a time, renormalizing equal weights over the retained five groups with preprocessing and calibration frozen. This measures ranking agreement, not genre accuracy.'):
+        st.caption(f'Saved study · {correlation["tracks"]:,} shared recordings · {count} query songs · self excluded')
+        across, spectrogram, handcrafted = st.tabs(['All methods', 'Spectrogram methods', 'Handcrafted ablations'])
+        with across:
+            st.caption('Compare representation families. Six representatives are selected initially; all 15 methods are available.')
+            defaults = ['CLAP', 'MERT', 'Handcrafted', 'stft_pca', 'mel_pca', 'cqt_pca']
+            _ranking_panel(correlation, correlation['spaces'], defaults,
+                'song_correlation_methods', count, candidates)
+        with spectrogram:
+            st.caption('Agreement within the twelve STFT/Mel/CQT × HOG/LBP/pixels/PCA spaces, before CSLS.')
+            spaces = [name for name in correlation['spaces'] if name.startswith(('stft_', 'mel_', 'cqt_'))]
+            _ranking_panel(correlation, spaces, spaces, 'spectrogram_correlation_methods', count, candidates)
+        with handcrafted:
+            st.caption('All six groups versus six leave-one-group-out variants. Remaining group weights are equal and renormalized; no preprocessing is refitted.')
+            study = correlation.get('handcrafted_ablations')
+            if study:
+                _ranking_panel(study, study['spaces'], study['spaces'],
+                    'handcrafted_correlation_methods', count, candidates)
+                cells = agreement_cells(study, 'spearman')
+                baseline = cells[(cells.Row == study['labels']['Handcrafted']) & cells.Column.ne(cells.Row)]
+                changed = baseline.sort_values('Value').iloc[0]
+                takeaway(f'{changed.Column} changes the full-baseline ranking most (mean ρ = {changed.Value:.3f}). This measures ranking sensitivity, not the group’s effect on genre precision.')
+            else:
+                st.info('Prepare the handcrafted ablation study with scripts/prepare_song_correlation.py.')
+        st.download_button('Download 100-query correlations', path.read_text(),
+            'song_correlation_results.json', mime='application/json', key='song_correlation_download')
+
+
 def render():
     """Use numeric heatmaps and saved fusion plots without loading any audio models."""
     report = json.loads(RESULTS.read_text())
     names = [report['labels'][space] for space in report['spaces']]
+    correlation_path = RESULTS.with_name('song_correlation_results.json')
+    if correlation_path.is_file():
+        render_ranking_agreement(json.loads(correlation_path.read_text()), correlation_path)
     with question_section('Does combining representations improve genre retrieval?', results='Fusion comparison results',
                  help='Purpose: test whether complementary information from several spaces improves same-genre retrieval beyond a single representation. Genre precision@10 excludes self and same-artist recordings. Joined vectors average cosine scores of unit vectors, including the standardized handcrafted vector. Rank fusion sums 1/(60 + native rank). Whiskers show query-bootstrap 95% intervals. The original plot includes artist-held-out team selection; the extra fixed three- and four-space teams use every shared query song.'):
         st.caption('Five aligned spaces: STFT, Mel and CQT PCA, CLAP and Handcrafted. MERT is outside this study; genre labels are the evaluation proxy.')

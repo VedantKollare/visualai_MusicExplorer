@@ -7,10 +7,10 @@
 This map distinguishes original implementations from later integration; a shared file is not an independent contribution by every collaborator. The Git history remains the source for individual commits.
 
 - **Tejas — Tejas Rao:** the foundation/shared baseline (`e3c100f`) and subsequent shared UI, Atlas, data preparation, query-preview and full-catalog integration.
-- **Aryan — Aryan:** original handcrafted implementation (`3e6ff2b`, `3399b8c`). Tejas later extends these files; the original method remains Aryan's contribution.
-- **Vedant — Vedant:** spectrogram implementation and analysis commits on `feature/person-3-spectrogram` (`474f5fd` through `3cf4b25`). His source and docs are available when that branch is checked out.
+- **Aryan — Aryan Grang:** original handcrafted implementation (`3e6ff2b`, `3399b8c`). Tejas later extends these files; the original method remains Aryan's contribution.
+- **Vedant — Vedant Kollare:** spectrogram implementation and analysis commits on `feature/person-3-spectrogram` (`474f5fd` through `3cf4b25`). These contributions are integrated into the current main checkout; no branch switch is needed to run them.
 
-The inventory includes the Vedant branch so its contribution is visible before it is integrated into `main`. It does not imply that every listed file already exists on every branch. Audio, model weights and generated feature caches are deliberately excluded.
+The inventory records original ownership and subsequent integration in the current `main` checkout. Branch names and commit ranges identify provenance. Audio, model weights and generated feature caches are deliberately excluded.
 
 Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Vedant](README_VEDANT.md). Shared setup: [README](README.md).
 
@@ -131,7 +131,7 @@ Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Veda
 | `music_genome/spectro/native_audio.py` | One local audio player for the native app: decode via the shared loader, play a WAV. |
 | `music_genome/spectro/store.py` | Versioned caches for spectrogram feature images and their six descriptor spaces. |
 | `music_genome/spectro/transforms.py` | Turn one canonical excerpt into STFT, log-Mel and CQT arrays and feature images. |
-| `music_genome/ui/spectrogram.py` | Vedant integration point: implement on feature/person-3-spectrogram. |
+| `music_genome/ui/spectrogram.py` | Integrated spectrogram explorer; Vedant’s original view with later shared UI and descriptor extensions. |
 | `scripts/spectro_analysis.py` | Vedant meta-analysis of the six spectrogram spaces (reads caches; never re-extracts the corpus). |
 | `tests/test_spectro_analysis.py` | Meta-analysis metrics on tiny hand-checked fixtures. |
 | `tests/test_spectrogram.py` | Vedant checks (P3-T1 to P3-T7) on synthetic signals; mechanics only, not retrieval quality. |
@@ -157,10 +157,13 @@ Individual guides: [Tejas](README_TEJAS.md), [Aryan](README_ARYAN.md), and [Veda
 | --- | --- |
 | `Music_Genome_Project_Brief.md` | Provided brief/specification; integration edits are maintained by Tejas. |
 | `Visual_Intelligence_Studio_Mini_Project_Assignment_Final.pdf` | Provided brief/specification; integration edits are maintained by Tejas. |
-| `detailed_divisions/Music_Genome_Person_1_Foundation_Models_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
-| `detailed_divisions/Music_Genome_Person_2_Handcrafted_Features_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
-| `detailed_divisions/Music_Genome_Person_3_Spectrogram_Vision_Requirements_Revised.md` | Provided brief/specification; integration edits are maintained by Tejas. |
 | `ideas.md` | User-curated planning notes; left untouched by integration. |
+
+## Current application and result schemas
+
+All three representation families are integrated. Streamlit uses Dataset, Querying / Exploring, Embedding Atlas, Similarity paths and Analysis. Querying uses a representation selector, a left control rail, a result grid and a collapsible inspector. Analysis uses question-led tabs; navigation/steering are in Similarity paths. See [current interface](docs/INTERFACES.md).
+
+The 100-query ranking study is `music_genome/analysis/meta/song_correlation_results.json` (schema 2): 7,987 shared catalogue IDs, 100 query IDs, 15 spaces/105 method pairs, and seven handcrafted variants/21 ablation pairs. Query and catalogue IDs are shared across its three UI subtabs. The separate older five-space agreement/attribute snapshot remains explicitly labelled as 50 queries. The final report PDF lives in `docs/report/`; report source, plots and build materials are stored separately in the local submission folder.
 
 ## Shared-file details
 
@@ -215,7 +218,7 @@ Tejas/Codex adds `music_genome/analysis/foundation/{metrics,language,ui}.py`, `s
 
 ## Foundation semantic and listening experiments
 
-Shared Tejas/Codex integration adds `analysis/foundation/experiments.py`, `semantic.py`, `lab_ui.py`, `charts.py` and `scripts/analyse_experiments.py`. It reorganises the Analysis router into Foundation models → CLAP/MERT, handcrafted ablation, and comparison last; labels plot axes; refines metric help; and removes duplicate summaries. New planted tests verify waypoint retention, no reused bridge songs, normalised interpolation, semantic steering, source-file preservation and crossfade length. The prepared English text bank and centering reports reuse frozen reference representations. Playback consists of retrieved original recordings and explicitly labelled waveform crossfades, not generated music.
+Shared Tejas/Codex integration adds `analysis/foundation/experiments.py`, `semantic.py`, `lab_ui.py`, `charts.py` and `scripts/analyse_experiments.py`. That earlier revision organised Analysis into Foundation models → CLAP/MERT, handcrafted ablation, and comparison last (superseded by the current question-based router); labels plot axes; refines metric help; and removes duplicate summaries. New planted tests verify waypoint retention, no reused bridge songs, normalised interpolation, semantic steering, source-file preservation and crossfade length. The prepared English text bank and centering reports reuse frozen reference representations. Playback consists of retrieved original recordings and explicitly labelled waveform crossfades, not generated music.
 
 ## Listening preview comparison
 

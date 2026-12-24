@@ -1,3 +1,5 @@
+> Historical acceptance checkpoint. This document records an earlier project stage; its placeholder, subtab and pending-work statements are superseded by the integrated implementation. For current status use [validation](VALIDATION.md), [interface](INTERFACES.md), [setup](SETUP.md) and [individual guide](../README_TEJAS.md).
+
 # Revised Tejas acceptance audit
 
 This checklist tracks the revised specification against executable evidence. Pending items are not claims of completion. All 8,000 FMA Small originals are downloaded and checksum-verified; preparation produced 7,988 usable tracks and an inventory recording all 12 exclusions. Both full model caches are built and real-data validation passed. The earlier FMA pilot remains separate.

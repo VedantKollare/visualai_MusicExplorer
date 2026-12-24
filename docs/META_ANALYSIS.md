@@ -1,6 +1,6 @@
 # Meta-analysis across representations: agreement, what each space notices, and fusion
 
-Open **Analysis → Meta-analysis** in Streamlit for native fusion comparisons first, followed by hoverable agreement and attribute heatmaps. The fusion panel contains the original comparison and the additional three-spectrogram / spectrogram-plus-handcrafted comparison. See [the fusion extension](META_FUSION_EXTENSION.md) for those results and the extended disagreement analysis. Full Shapley, cost, disagreement and genre-specific results remain in this report. The UI works in representations-only mode.
+Open **Analysis → Do representations complement each other?** in Streamlit for the new [100-query ranking correlation across all fifteen methods](SONG_CORRELATION.md), followed by native fusion comparisons and the earlier five-space agreement and attribute heatmaps. The fusion panel contains the original comparison and the additional three-spectrogram / spectrogram-plus-handcrafted comparison. See [the fusion extension](META_FUSION_EXTENSION.md) for those results and the extended disagreement analysis. Full Shapley, cost, disagreement and genre-specific results remain in this report. The UI works in representations-only mode.
 
 Vedant (Vedant). This study compares the project's three prongs on the same songs:
 

@@ -1,6 +1,6 @@
 # Use Music Genome without downloading audio
 
-Download the shared `music_genome.sqlite` and clone this repository. The database is **1,865,883,648 bytes (1.87 GB / 1.74 GiB)**. Use the usual Python 3.12 environment and requirements, then run:
+[Download the shared `music_genome.sqlite` from Google Drive](https://drive.google.com/file/d/1ewbFT9HP0wD7SZvrsFna2a6I4DCMAoJR/view?usp=sharing) and clone this repository. The database is **1,865,883,648 bytes (1.87 GB / 1.74 GiB)**. Use the usual Python 3.12 environment and requirements, then run:
 
 ```bash
 .venv/bin/python scripts/representations.py serve --database /path/to/music_genome.sqlite
@@ -61,7 +61,7 @@ Export just the collaborator's requested caches and metadata:
   --output cache/exports/clap_handcrafted_collaborator.zip
 ```
 
-The ZIP is **31,597,504 bytes (31.6 MB)** and contains `cache/fma_small/clap_embeddings.npz`, the complete `cache/fma_small/handcrafted_v1/`, and metadata, inventory, preparation and representation-coverage reports under `data/fma_small/`. These are byte-identical to the source caches. Extract from the repository root after retaining any local changes. Either artifact can be shared as a file through Drive; neither has been uploaded automatically. Generated database/ZIP files stay ignored by Git.
+The ZIP is **31,597,504 bytes (31.6 MB)** and contains `cache/fma_small/clap_embeddings.npz`, the complete `cache/fma_small/handcrafted_v1/`, and metadata, inventory, preparation and representation-coverage reports under `data/fma_small/`. These are byte-identical to the source caches. Extract from the repository root after retaining any local changes. The SQLite database is available through the Drive link above. The optional collaborator ZIP can be exported and shared separately. Generated database/ZIP files stay ignored by Git.
 
 For a standalone cache copy, run `scripts/representations.py extract --database bundle.sqlite --output /new/folder`. This creates `data/` and `cache/` inside that folder. `serve` performs this automatically in its own workspace.
 

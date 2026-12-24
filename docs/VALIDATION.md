@@ -1,14 +1,51 @@
 # Validation scope
 
+## Current implementation — 24 December 2026
+
+The development environment passed **187 tests, with one native Tk skip**, and `pip check` found no broken installed requirements. The independent clean-install check is documented in [installation verification](INSTALL_VERIFICATION.md).
+
+| Area | Verified scope |
+| --- | --- |
+| Catalogue | 8,000 originals; 7,988 playable IDs; source checksums, exclusions and manifest identity retained |
+| Foundation features | CLAP 7,988 × 512 and MERT 7,988 × 768; finite unit vectors, stable IDs, self exclusion and identical-excerpt alignment |
+| Handcrafted | 7,988 × 115; missing masks, frozen preprocessing/calibration, query fingerprints and weighted distances |
+| Spectrogram | Twelve spaces, each covering 7,987 IDs; fixed tensors, unit descriptors and frozen PCA models |
+| Native/Gradio | Live library-query rankings agree across all 15 spaces; handcrafted ranges/weights and CSV/PNG exports passed |
+| Streamlit | Three query grids and Atlas canvas rendered; matched query captures and All methods/Spectrogram methods/Handcrafted ablations tabs passed browser checks |
+| Ranking agreement | Schema 2; 100 unique genre-stratified queries; 7,986 candidates each; 105 representation pairs and 21 handcrafted ablation pairs; saved intervals reproduced |
+| Report | Internal PDF compiles twice without unresolved references or overfull boxes; presenter video links included |
+
+Run from the repository root after [setup](SETUP.md):
+
+```bash
+.venv/bin/python -m pip check
+.venv/bin/python -m pytest -q
+.venv/bin/python scripts/handcrafted.py validate
+.venv/bin/python scripts/fma.py spectro-validate
+.venv/bin/python scripts/fma.py validate --models CLAP MERT
+```
+
+With native and Gradio running on ports 8000 and 7860, run `scripts/check_simple_interfaces.py`. The three agreement tabs and matched query captures passed a Chromium check; report capture/build utilities are retained separately with the submission source. These checks load existing local data/caches; they do not download the corpus or rebuild every feature.
+
+Some earlier browser scripts expect the old representation subtabs or Analysis router. Their historical successes below describe those revisions; they are not a claim that every old selector still matches today's UI. Use [current navigation](INTERFACES.md) and current capture/parity checks for the submission workflow.
+
+Tests establish implementation and numerical correctness within their scope. They do not establish perceptual transition smoothness, instrument/mood accuracy, or generalization to other datasets. The [100-query protocol](SONG_CORRELATION.md) distinguishes ranking sensitivity from genre usefulness and older study samples.
+
+## Historical evidence
+
+The following checkpoints retain original measurements, timings and attribution. Test counts, route labels and UI descriptions below belong to their respective earlier revisions and do not define the current interface/schema.
+
+# Historical validation checkpoints
+
 The full catalog has 8,000 checksum/CRC-verified FMA Small originals and 7,988 usable reference IDs. CLAP has 512 dimensions; MERT has 768. Both caches passed finite unit-vector, stable-ID, identical-excerpt top-1, library-query exclusion and final-page raster/Hilbert checks. Full preparation, extraction timings and per-ID exclusions are in [FMA download evidence](FMA_DOWNLOAD.md).
 
 The automated suite covers cache provenance, exact ranking, audio preparation, queries and reference previews, ordering/traversal, pagination, exports, callbacks, projection cache identity and lazy ID-bound Atlas media. Projection checks use actual t-SNE and reject changed provenance. Media checks cover bounded byte-range responses, PNG thumbnails and unknown/path-traversal IDs.
 
-All 23 full-catalog foundation Chromium checks passed after the tab refactor, with zero page errors. They cover real Streamlit tile play/pause/resume/stop, keyboard activation, shared comparison playback, reset, description/library/upload queries and query-reference playback in both model spaces. Atlas passed separate Chromium checks with the official component and all 7,988 CLAP points: real dot selection, the correct square thumbnail/audio ID, advancing playback, pause/resume on UMAP and t-SNE, lazy placeholder tabs and return to the foundation view, with zero page errors. The current automated suite passes 102 tests, and `pip check` reports no broken requirements. See `scripts/check_atlas.py`; browser checks require a running temporary server and Playwright Chromium.
+All 23 full-catalog foundation Chromium checks passed after the tab refactor, with zero page errors. They cover real Streamlit tile play/pause/resume/stop, keyboard activation, shared comparison playback, reset, description/library/upload queries and query-reference playback in both model spaces. Atlas passed separate Chromium checks with the official component and all 7,988 CLAP points: real dot selection, the correct square thumbnail/audio ID, advancing playback, pause/resume on UMAP and t-SNE, lazy placeholder tabs and return to the foundation view, with zero page errors. That historical checkpoint passed 102 tests, and `pip check` reports no broken requirements. See `scripts/check_atlas.py`; browser checks require a running temporary server and Playwright Chromium.
 
 Run `.venv/bin/python -m pytest -q` and `.venv/bin/python -m pip check`. Use `.venv/bin/python scripts/fma.py browser --queries` for query playback and `.venv/bin/python scripts/check_atlas.py` for the map. Evidence is written under `cache/fma_small`; screenshots live in `docs/images`. Stop the temporary server afterwards using `.venv/bin/python scripts/stop_streamlit.py`.
 
-Checks establish functioning implementation and media decoding, not subjective listening quality or semantic retrieval accuracy. The [MERT diagnostic](SIMILARITY_DIAGNOSTIC.md) documents its high raw-cosine baseline without changing rankings. Individual perceptual evaluation, reports and showcase video remain future work.
+Checks establish functioning implementation and media decoding, not subjective listening quality or semantic retrieval accuracy. The [MERT diagnostic](SIMILARITY_DIAGNOSTIC.md) documents its high raw-cosine baseline without changing rankings. Structured perceptual evaluation remained future work at that checkpoint. The combined report and linked individual showcase videos are now available from the main README.
 
 ## Handcrafted and representation-selector checks
 
@@ -64,7 +101,7 @@ The preview-style follow-up passed four live maps: CLAP and STFT PCA in UMAP and
 
 ## Analysis studies and modular routing
 
-The Analysis follow-up passes **130 tests, one native Tk skip**, with no broken requirements. New planted-data checks verify self exclusion, known-artist split disjointness, shared-space text/audio matching and both directions of genre/text evaluation. Chromium passed the Analysis router, absence of the fullscreen button, CLAP language results, MERT retrieval and artist probe, handcrafted ablation and representation comparison, with no page errors. Evidence is `cache/fma_small/analysis/browser_validation.json`, `docs/images/clap_language_analysis.png` and `docs/images/mert_analysis.png`.
+The Analysis follow-up passes **130 tests, one native Tk skip**, with no broken requirements. New planted-data checks verify self exclusion, known-artist split disjointness, shared-space text/audio matching and both directions of genre/text evaluation. Chromium passed the Analysis router, the then-current absence of the fullscreen button (fullscreen is restored in the current grid), CLAP language results, MERT retrieval and artist probe, handcrafted ablation and representation comparison, with no page errors. Evidence is `cache/fma_small/analysis/browser_validation.json`, `docs/images/clap_language_analysis.png` and `docs/images/mert_analysis.png`.
 
 Full-catalog foundation computation completed offline on 7,988 original cached vectors per model. The provenance-checked report is `cache/fma_small/analysis/foundation.json`; methods, measured values and limitations are in [FOUNDATION_ANALYSIS.md](FOUNDATION_ANALYSIS.md). All 40,319 pre-existing data/cache files retained their size, modification time and inode; only new analysis artifacts were added. The earlier twelve-space comparison now states its seeded 1,500-song limit; the foundation neighbour/hubness study uses the full catalog. No claim of listening accuracy, multilingual capability or statistical significance follows from genre metrics alone.
 
@@ -88,10 +125,10 @@ The table-preview follow-up passed nine targeted foundation/interface tests and 
 
 ## Bidirectional steering and reduced foundation views
 
-The latest suite passes **135 tests, one native Tk skip**. The new test verifies all 16 prompt pairs reverse exactly by swapping the same vectors, and checks opposite signed directional preferences. The offline text bank was rebuilt for the expanded contrasts. Chromium passed both Reverse retrieval and a new Happy → sad contrast, verified stale results disappear on orientation changes, and confirmed Geometry, Neighbours & hubness and Centering experiment are absent. Listening comparisons, inline preview playback, language correspondence, artist probes and cross-prong comparison also pass, with no page errors. All 40,319 original data/cache files retain their size, modification time and inode.
+That checkpoint passed **135 tests, one native Tk skip**. The new test verifies all 16 prompt pairs reverse exactly by swapping the same vectors, and checks opposite signed directional preferences. The offline text bank was rebuilt for the expanded contrasts. Chromium passed both Reverse retrieval and a new Happy → sad contrast, verified stale results disappear on orientation changes, and confirmed Geometry, Neighbours & hubness and Centering experiment are absent. Listening comparisons, inline preview playback, language correspondence, artist probes and cross-prong comparison also pass, with no page errors. All 40,319 original data/cache files retain their size, modification time and inode.
 
 Fresh foundation preparation now computes the artist-disjoint probe and optional CLAP language analysis only; the semantic extension no longer computes centering. Historical geometry/retrieval results in earlier documentation or local reports remain archival and are not active panels.
 
 ## Shared song search and random cosine plot
 
-The latest suite passes **136 tests, one native Tk skip**. New numerical checks compare each random-route score with a direct dot product against the shared target sequence, verify endpoint fit and reject mismatched route lengths. Chromium passed typing a song title and choosing its matching ID in Spectrogram, Foundation and Handcrafted query views, waypoint multiselect and steering. The guided/random target-fit plot, inline previews, automatic crossfades, seeking, reverse steering and other retained Analysis views also pass with zero page errors.
+That checkpoint passed **136 tests, one native Tk skip**. New numerical checks compare each random-route score with a direct dot product against the shared target sequence, verify endpoint fit and reject mismatched route lengths. Chromium passed typing a song title and choosing its matching ID in Spectrogram, Foundation and Handcrafted query views, waypoint multiselect and steering. The guided/random target-fit plot, inline previews, automatic crossfades, seeking, reverse steering and other retained Analysis views also pass with zero page errors.
