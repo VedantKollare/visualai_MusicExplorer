@@ -1,24 +1,24 @@
 # Sound Atlas
 
-We chose **Option B — Complex or interdisciplinary datasets**: a more ambitious audio-as-images project that turns recordings into spectrograms and compares them with handcrafted measurements and CLAP/MERT embeddings. Streamlit is the main application. Gradio and native Python also support library and uploaded-audio queries across all 15 representation spaces, with description search available through CLAP.
+For the project, we chose **Option B — Complex or interdisciplinary datasets**: a more ambitious audio-as-images project that turns recordings into spectrograms and compares them with handcrafted measurements and CLAP/MERT embeddings. Streamlit is the main application. Gradio and native Python also support library and uploaded-audio queries across all 15 representation spaces, with description search available through CLAP.
 
 ![Streamlit spectrogram query and nearest neighbours](docs/images/spectrogram_query.gif)
 
 ## Submission deliverables
 
-| Deliverable | Submission / links | Status |
-| --- | --- | --- |
-| 1. GitHub code repository | [Source code](https://github.com/tejas-n-rao/visualai_MusicExplorer), [setup and run instructions](docs/SETUP.md), [dependencies](requirements.txt), [package snapshot](requirements-lock.txt), [project visuals](docs/images/), [dataset, preprocessing and attribution](docs/FMA_DOWNLOAD.md) | Source and documentation available; local changes must be committed and pushed before submission. |
-| 2. Native Python implementation | [Python HTTP server](app_native.py), [browser interface](native_ui.html), [launch instructions](docs/SETUP.md#launch-the-applications) | Uses the shared Python virtual environment and feature caches. |
-| 3. Gradio application | [Application](app_gradio.py), [launch instructions](docs/SETUP.md#launch-the-applications) | Core queries, representation inspection, filters, layouts and exports. |
-| 4. Streamlit application | [Application](app_streamlit.py), [launch instructions](docs/SETUP.md#launch-the-applications) | Main explorer, dataset EDA, Atlas, similarity paths and analysis. |
-| 5. Visual Data Exploration Report | [Combined report PDF](docs/report/sound_atlas_report.pdf) | The combined report was approved in class. Individual READMEs describe each person’s contribution. |
-| 6. Three-minute showcase / pitch | [Showcase videos](#project-showcase-videos) | Individual videos are linked below by presenter. |
+| Deliverable                       | Submission / links                                                                                                                                                                                                                                                                        | Status                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1. GitHub code repository         | [Source code](https://github.com/tejas-n-rao/visualai_MusicExplorer), [setup and run instructions](docs/SETUP.md), [dependencies](requirements.txt), [package snapshot](requirements-lock.txt), [project visuals](docs/images/), [dataset, preprocessing and attribution](docs/FMA_DOWNLOAD.md) | Source and documentation available; local changes must be committed and pushed before submission.   |
+| 2. Native Python implementation   | [Python HTTP server](app_native.py), [browser interface](native_ui.html), [launch instructions](docs/SETUP.md#launch-the-applications)                                                                                                                                                       | Uses the shared Python virtual environment and feature caches.                                      |
+| 3. Gradio application             | [Application](app_gradio.py), [launch instructions](docs/SETUP.md#launch-the-applications)                                                                                                                                                                                                  | Core queries, representation inspection, filters, layouts and exports.                              |
+| 4. Streamlit application          | [Application](app_streamlit.py), [launch instructions](docs/SETUP.md#launch-the-applications)                                                                                                                                                                                               | Main explorer, dataset EDA, Atlas, similarity paths and analysis.                                   |
+| 5. Visual Data Exploration Report | [Combined report PDF](docs/report/sound_atlas_report.pdf)                                                                                                                                                                                                                                  | The combined report was approved in class. Individual READMEs describe each person’s contribution. |
+| 6. Three-minute showcase / pitch  | [Showcase videos](#project-showcase-videos)                                                                                                                                                                                                                                                | Individual videos are linked below by presenter.                                                    |
 
 ## Project showcase videos
 
-| Aryan Grang | Vedant Kollare | Tejas Rao |
-| --- | --- | --- |
+| Aryan Grang                                                           | Vedant Kollare                                                         | Tejas Rao                                              |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ |
 | [Watch Aryan’s showcase](https://www.youtube.com/watch?v=Dbupl_sIT44) | [Watch Vedant’s showcase](https://www.youtube.com/watch?v=mokrkRqBGIs) | [Watch Tejas’s showcase](https://youtu.be/rL9g-vyjHyU) |
 
 We received approval in class to submit a combined report. The individual READMEs below describe each person’s contributions. The final combined report PDF is included under `docs/report/`. The report contains the methods, experiments, findings, limitations and learning outcomes.
@@ -123,11 +123,11 @@ All applications reuse these caches. The default STFT/PCA query view needs its f
 
 For the full-data setup, run one command per terminal:
 
-| Application | Command | Local address |
-| --- | --- | --- |
-| Streamlit (main) | `.venv/bin/python scripts/fma.py serve` | http://127.0.0.1:8502 |
-| Gradio | `.venv/bin/python scripts/fma.py gradio` | http://127.0.0.1:7860 |
-| Native Python | `.venv/bin/python scripts/fma.py native` | http://127.0.0.1:8000 |
+| Application      | Command                                    | Local address         |
+| ---------------- | ------------------------------------------ | --------------------- |
+| Streamlit (main) | `.venv/bin/python scripts/fma.py serve`  | http://127.0.0.1:8502 |
+| Gradio           | `.venv/bin/python scripts/fma.py gradio` | http://127.0.0.1:7860 |
+| Native Python    | `.venv/bin/python scripts/fma.py native` | http://127.0.0.1:8000 |
 
 For SQLite mode, use the `representations.py serve --database ...` command in section 2A instead. Open the address printed by the selected server. Native Python serves a local HTML/JavaScript interface through the standard-library HTTP server. If port 8000 is occupied, add `--port 8001`; Gradio may choose another free port. Stop an application with Ctrl+C.
 
@@ -172,21 +172,21 @@ The earlier clean-install run passed **187 tests with one skip**, started all th
 
 ## Collaborators
 
-| Contributor | Lead representation family | Guide |
-| --- | --- | --- |
-| Tejas Rao | Foundation models: CLAP and MERT | [Tejas README](README_TEJAS.md) |
-| Aryan Grang | Handcrafted audio descriptors | [Aryan README](README_ARYAN.md) |
+| Contributor    | Lead representation family                   | Guide                            |
+| -------------- | -------------------------------------------- | -------------------------------- |
+| Tejas Rao      | Foundation models: CLAP and MERT             | [Tejas README](README_TEJAS.md)   |
+| Aryan Grang    | Handcrafted audio descriptors                | [Aryan README](README_ARYAN.md)   |
 | Vedant Kollare | Spectrogram transforms and image descriptors | [Vedant README](README_VEDANT.md) |
 
 The individual guides describe lead responsibilities and shared experimental work, matching the contribution table in Section 6.2 of the [combined report](docs/report/sound_atlas_report.pdf).
 
 ## Representations and exploration
 
-| Family | Visual representation and comparison | Guide |
-| --- | --- | --- |
-| Foundation models | CLAP/MERT vectors; metadata tiles; cosine similarity | [Tejas](README_TEJAS.md) |
-| Handcrafted audio | 115 measured descriptors; query/result fingerprints; calibrated weighted group distance | [Aryan](README_ARYAN.md) |
-| Spectrograms | STFT/Mel/CQT pictures with HOG/LBP/pixels/PCA; CSLS-adjusted ordering with raw cosine displayed | [Vedant](README_VEDANT.md) |
+| Family            | Visual representation and comparison                                                            | Guide                     |
+| ----------------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
+| Foundation models | CLAP/MERT vectors; metadata tiles; cosine similarity                                            | [Tejas](README_TEJAS.md)   |
+| Handcrafted audio | 115 measured descriptors; query/result fingerprints; calibrated weighted group distance         | [Aryan](README_ARYAN.md)   |
+| Spectrograms      | STFT/Mel/CQT pictures with HOG/LBP/pixels/PCA; CSLS-adjusted ordering with raw cosine displayed | [Vedant](README_VEDANT.md) |
 
 Original, seeded random and similarity orderings share raster, Hilbert, zigzag and spiral grid traversals. Select a song, inspect its metadata or representation, and retrieve neighbours; changing traversal preserves the ranking.
 
@@ -196,12 +196,12 @@ The report compares same-genre retrieval across representations and examines des
 
 ## What the exploration answered
 
-| Assignment question | Our answer, briefly |
-| --- | --- |
-| What did you discover? | A genre-balanced collection can still be artist-imbalanced. Strong local same-genre retrieval also coexists with weak collection-wide genre clustering. |
-| What changed when visualised differently? | Spectrogram, handcrafted and CLAP views retrieve different neighbours for the same song; their Atlas maps emphasize different patterns. Figure 2 and Sections 5.1/5.3 compare them. |
-| What surprised you? | Removing repetition improved handcrafted genre precision, while equal-weight fusion performed below CLAP alone in its separate study. More information did not consistently improve retrieval. |
-| What did you learn? | Representations preserve different kinds of similarity: recovering an edited recording differs from matching its genre. Visual patterns and convincing neighbours need broader measurements and listening before generalization. |
+| Assignment question                       | Our answer, briefly                                                                                                                                                                                                              |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What did you discover?                    | A genre-balanced collection can still be artist-imbalanced. Strong local same-genre retrieval also coexists with weak collection-wide genre clustering.                                                                          |
+| What changed when visualised differently? | Spectrogram, handcrafted and CLAP views retrieve different neighbours for the same song; their Atlas maps emphasize different patterns. Figure 2 and Sections 5.1/5.3 compare them.                                              |
+| What surprised you?                       | Removing repetition improved handcrafted genre precision, while equal-weight fusion performed below CLAP alone in its separate study. More information did not consistently improve retrieval.                                   |
+| What did you learn?                       | Representations preserve different kinds of similarity: recovering an edited recording differs from matching its genre. Visual patterns and convincing neighbours need broader measurements and listening before generalization. |
 
 The [report](docs/report/sound_atlas_report.pdf) provides the visual evidence, study-specific protocols and limitations; Section 6.1 brings the learning outcomes together.
 
@@ -211,8 +211,8 @@ FMA metadata is released under **CC BY 4.0**. Recordings carry track-specific li
 
 ## AI use disclosure
 
-| Tool | How it was used | What was checked or modified |
-| --- | --- | --- |
-| Coding agents (OpenAI Codex, Claude Code) | Assisted with implementation, debugging, interface refinements. | Code was checked with automated tests and interface checks; numerical claims were compared with saved measurements. |
+| Tool                                      | How it was used                                                                                                                  | What was checked or modified                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Coding agents (OpenAI Codex, Claude Code) | Assisted with implementation, debugging, interface refinements. Also helped with README edits to ensure no missed deliverables. | Code was checked with automated tests and interface checks; numerical claims were compared with saved measurements. |
 
 For all agent-driven work, directions of the analysis, project scope and so on, were human decisions.
