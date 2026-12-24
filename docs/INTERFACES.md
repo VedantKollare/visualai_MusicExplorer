@@ -1,20 +1,32 @@
-# Grid and interface feature
+# Current interfaces and exploration
 
-The main interface is `.venv/bin/python scripts/fma.py serve` at http://127.0.0.1:8502. Its Querying / Exploring tab contains Foundation models, Handcrafted and Spectrogram subtabs. All three prongs are implemented; CLAP/MERT use the foundation subtab. Separate tabs provide the [CLAP Embedding Atlas](EMBEDDING_ATLAS.md) and an Analysis tab with lazy foundation, comparison and handcrafted studies. The rubric and brief require native Python and Gradio as separate deliverables, so `app_native.py` and `app_gradio.py` remain available. All three share the dataset, model caches and controller. Choose 8, 16, 32 or 64 square metadata cards per page.
+[Setup and launch instructions](SETUP.md) cover all three applications. Streamlit is the main application at http://127.0.0.1:8502. Native Python runs at http://127.0.0.1:8000; Gradio normally uses http://127.0.0.1:7860 (use its printed URL if another port is selected).
 
-**Ordering** changes the sequence: original, seeded random or query similarity. **Traversal** maps that sequence onto cells: raster or Hilbert. Hilbert is a scan pattern, not a learned global embedding layout. The same rank order fills either traversal. For rectangular grids, the power-of-two Hilbert square is clipped to the rectangle, so every consecutive pair is not necessarily adjacent.
+| Streamlit tab | Current content |
+| --- | --- |
+| Dataset | Catalogue provenance, artist/album concentration, genre tags and acoustic EDA |
+| Querying / Exploring | A representation selector switches Spectrogram, Handcrafted and Foundation models |
+| Embedding Atlas | All 15 registered spaces, UMAP/t-SNE, genre colours and point inspection |
+| Similarity paths | CLAP/MERT navigation, matched random routes, crossfade previews and CLAP steering |
+| Analysis | Four question-led study tabs, described below |
 
-The traversal list also includes Zigzag, Spiral inward and Spiral outward. Compare layouts places a second clickable grid beside the first, using the same page, IDs, scores and selection. The scan-path overlay numbers page-local positions. Browse by tag provides counted source categories (FMA supplies genre only); Previous/Next and Shuffle again retain the query. PNG/CSV downloads are described in [UI_EXPERIMENTS.md](UI_EXPERIMENTS.md).
+Querying uses a left control rail, an ordered result grid and a collapsible **Selected song and similarity** inspector below the grid. The query reference stays above the results. Spectrogram references show a time-frequency picture; handcrafted references show measured-feature fingerprints; model references show metadata and the metric. Library queries exclude the query from results. Uploaded audio reuses frozen reference preprocessing; CLAP alone supports descriptions.
 
-Select a card, inspect metadata, and play its excerpt. Retrieve neighbours, use a CLAP description, or upload an audio query. The query stays active across layout changes. Metadata filtering is separate from feature retrieval. Use original/random order to see highlighted results, or similarity order for a ranked grid. Reset clears the query and selection.
+**Ordering** changes the sequence: Original, seeded Random, or query Similarity. **Traversal** places that same sequence using Raster, Hilbert, Zigzag, Spiral inward or Spiral outward. Changing traversal does not change retrieval scores. Hilbert placement is a grid scan, separate from the learned representation or the Atlas projection; clipping its power-of-two square to a rectangle need not preserve adjacency at every step.
 
-Choose **Library song** or **Audio file** for audio queries. The searchable library list shows title, artist and track ID for the entire corpus, including songs on other grid pages. Library queries reuse cached embeddings and exclude the query song; uploaded files use the same encoder/preprocessing as the corpus. Both choices route through `Explorer.audio_query` and the same retrieval engine.
+Grid layout controls set ordering, traversal, columns and **Songs shown** (8, 16, 32 or 64). The same count controls browsing page size and query result count. Collection controls filter supplied metadata/tags. Layout comparison uses the same songs, page, selection and playback with a second traversal. CSV/PNG exports remain available.
 
-Streamlit now displays one Pillow canvas per layout, with transparent interactive tile areas derived from `GridPage.cells`. Click a tile to select and play; click it again or its Play/Pause control to pause/resume. The tile's ■ button stops and rewinds. Both layouts share one audio element; playback continues across selection/layout reruns and stops on reset or when its tile leaves the visible page. Keyboard activation works through native buttons. There is no separate Streamlit audio control below the grid.
+The grid's **Full screen ordered collection** control opens the full collection view with shared query/layout controls, comparison, zoom, pan and Fit. Spectrogram tiles are image-only with hover/focus metadata and playback; touch controls remain accessible. Other spaces use metadata cards. Playback follows the actual audio clock, with one shared browser player across query and collection contexts. Switching tabs stops hidden playback; selecting a result does not change the active query.
 
-Description, library-song and uploaded-audio queries are above the main grid. Similarity values are in the adjacent panel, with detailed metadata in an expander. The shared workspace exposes Collection, Grid layout and Layout experiments panels instead of a slide-out sidebar. Search inputs and query representations can collapse independently without clearing the query. The fullscreen button has been removed. Spectrogram is the first querying subtab; its tiles are image-only with hover/focus metadata and playback, and persistent touch controls. Metadata cards retain their normal tile controls. Downloads remain collapsed.
+| Analysis tab | Studies |
+| --- | --- |
+| Which representations work best? | Genre retrieval/clustering, artist-held-out prediction and handcrafted descriptor contributions |
+| Does text match the audio? | CLAP description/genre correspondence and wording contrasts |
+| What survives audio edits? | Shared identity recovery, neighbour retention and genre outcomes after edits |
+| Do representations complement each other? | 100-query ranking agreement, fusion, older 50-query agreement and attribute correspondence |
 
-Native Python and Gradio retain their previous interaction panels. Gradio's Apply view button applies view controls; model selection also updates immediately. Native Python uses a loopback HTTP server and browser UI, independently of Gradio and Streamlit.
+The 100-query ranking section has **All methods**, **Spectrogram methods** and **Handcrafted ablations** subtabs. Schema-2 saved results align 100 query IDs to 7,987 common recordings; each query ranks 7,986 candidates after self exclusion. See [protocol, intervals and result schemas](SONG_CORRELATION.md).
 
-Stop an app with **Ctrl+C** in its terminal. To find a remaining listener on macOS, run `lsof -nP -iTCP:8000 -sTCP:LISTEN`, then `kill -TERM <PID>` with the displayed PID. Substitute 7860 for Gradio or 8502 for the FMA Streamlit runner. To stop all local Streamlit jobs, use `.venv/bin/python scripts/stop_streamlit.py`. Closing a browser tab does not stop the server.
+Native Python and Gradio provide the same essential library/upload/CLAP-description queries across all 15 spaces, weights/ranges for handcrafted matching, filters, ordering/traversal comparisons, selected/query playback and CSV/PNG exports. They use `simple_explorer.Explorer` and the shared stores/metrics/grid helpers. Streamlit additionally provides the full EDA, Atlas, navigation and analysis workspaces. Native Python uses a standard-library local HTTP server and HTML/JavaScript interface.
 
+Stop an application with **Ctrl+C** in its terminal. Closing its browser tab does not stop the server. Optional focused Tkinter and spectrogram-only Gradio adapters remain available; the unified `native` and `gradio` runner commands are the recommended submission applications.

@@ -8,3 +8,11 @@ __pycache__/
 .DS_Store
 *.pyc
 
+
+# Showcase scripts and generated data remain excluded.
+/docs/showcase/
+
+# Report source and source plots are stored outside this repository.
+/docs/report/*.tex
+/docs/report/figures/
+/docs/report/measurements.json

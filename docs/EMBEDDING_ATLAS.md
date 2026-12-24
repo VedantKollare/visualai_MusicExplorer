@@ -35,6 +35,6 @@ These are local single-run measurements, excluding feature extraction. Two-dimen
 
 The tested component stays pinned to `embedding-atlas==0.20.0` for compatibility with Transformers 4 and the existing UI stack. Native image/audio renderers provide the point card. WebGL is used where WebGPU is unavailable. The local media service is owned by the Streamlit process; remote hosting would require same-origin media routing.
 
-Atlas remains Streamlit-only. Future representations must extend the common source loader and projection pipeline, rather than duplicating the map or media service. See [collaborator instructions](../COLLABORATOR_NOTES.md).
+Atlas remains Streamlit-only. Future representations must extend the common source loader and projection pipeline, rather than duplicating the map or media service. See the [shared interface guide](INTERFACES.md).
 
 MERT uses 768-dimensional frozen reference vectors and cosine geometry. Spectrogram maps use each cached unit-vector descriptor with cosine geometry. The fitted descriptor PCA remains separate from the Atlas 2D layout: no query or map operation refits that descriptor model. The original timing table above describes earlier CLAP/Handcrafted preparation only.
