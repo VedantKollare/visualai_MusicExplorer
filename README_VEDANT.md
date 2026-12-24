@@ -1,6 +1,6 @@
 # Vedant: searching for music by its spectrogram
 
-This is Vedant Kollare’s individual contribution guide for the Option B Sound Atlas project. The combined report was approved in class; this guide describes his contribution. [Approved combined report](docs/report/sound_atlas_report.pdf) · [Shared setup and installation verification](docs/SETUP.md).
+This is Vedant Kollare’s individual contribution guide for the Option B Sound Atlas project. The combined report was approved in class; this guide describes my contribution. [Approved combined report](docs/report/sound_atlas_report.pdf) · [Shared setup and installation verification](docs/SETUP.md).
 
 - **Student:** Vedant Kollare, DATA434/COMP434 Visual AI, Krea University, December 2026
 - **Report:** [Approved combined report (PDF)](docs/report/sound_atlas_report.pdf)
@@ -14,7 +14,7 @@ I turn each song into a picture of its sound, describe the picture with ordinary
 
 - **Same song and same genre are different problems.** CQT + HOG found the original song at least 94% of the time after every edit I tried. LBP was better at genre but often failed on edited songs.
 - **The descriptor can flip the result.** On the same Mel pictures, HOG scores 0.50 for Hip-Hop and PCA scores 0.10. Random is about 0.12. For Rock and Experimental, PCA is the best of the three.
-- **Some songs show up in everyone's results.** One track was in the top ten of 404 other songs. The CSLS correction brought the largest count down to 126 without lowering genre precision.
+- **Some songs show up in everyone's results.** In Mel/HOG, one track was in the top ten of 404 other songs. The CSLS correction brought the largest count down to 126 without lowering genre precision.
 - **Combining methods did not help.** CLAP alone scored 0.547. Joining all five sets of features scored 0.446.
 
 ![How often the original song is found after an edit](docs/images/spectro_analysis_robustness.png)
@@ -58,20 +58,11 @@ With Aryan, I compared acoustic measurements with spectrogram patterns and inter
 
 All three authors contributed to project selection, research questions and scope, shared interface design, cross-representation review, report discussion, figure review and showcase planning. These responsibilities follow the contribution table in Section 6.2 of the [report](docs/report/sound_atlas_report.pdf), including experimental design and interpretation alongside coding.
 
-## AI and collaboration disclosure
+## AI use disclosure
 
 | Tool | How it was used | What was checked or modified |
 | --- | --- | --- |
-| Claude (Anthropic) | Writing and debugging code, running the analysis, making figures, drafting the report and this README, writing the video script, editing the video and timing its subtitles. | The main precision scores were recomputed from the saved features and matched the earlier results. The automated tests pass. |
-
-- **Collaborators:** Tejas Rao and Aryan. We shared the dataset, the app and the way of measuring results.
-- **My individual contribution:** the STFT, Mel and CQT pictures, the HOG and LBP descriptors, the CSLS correction, the first spectrogram versions of the three apps, the edited-song test on 200 songs, and the comparison between our three methods.
-- **Not mine:** the PCA and pixel descriptors, the later shared app work, the later fusion tests and the 250-song editing study are by Tejas. The measured features are by Aryan.
-
-## Shared application AI assistance
-
-| Tool | How it was used | What was checked or modified |
-| --- | --- | --- |
+| Claude (Anthropic) | Assisted with code, analysis and figures, documentation and showcase preparation. | Main precision scores were recomputed from saved features and matched the earlier results; automated tests passed. |
 | Coding agents (OpenAI Codex, Claude Code) | Assisted with implementation, debugging, interface refinements. | Code was checked with automated tests and interface checks; numerical claims were compared with saved measurements. |
 
 For all agent-driven work, directions of the analysis, project scope and so on, were human decisions.

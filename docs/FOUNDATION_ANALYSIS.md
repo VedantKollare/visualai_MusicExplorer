@@ -1,6 +1,6 @@
 # Foundation embedding analysis
 
-**Current interface:** Analysis → Foundation models → CLAP/MERT → Vector navigation provides CLAP/MERT route navigation and CLAP text steering within the selected model. Analysis → Foundation models contains the artist-disjoint probe and CLAP-only language correspondence. The earlier geometry, neighbourhood/hubness and centering sections below are retained as historical findings and are no longer shown or recomputed by the preparation workflow.
+**Current interface:** **Similarity paths** provides CLAP/MERT route navigation and CLAP-only text steering. **Analysis → Which representations work best?** includes the artist-disjoint genre probe; **Analysis → Does text match the audio?** contains CLAP language correspondence. The earlier geometry, neighbourhood/hubness and centering sections below are retained as historical findings and are no longer shown or recomputed by the preparation workflow.
 
 Measured on the 7,988-song FMA catalog using pinned, existing CLAP (512-D) and MERT (768-D) features. Seed 42; original cosine spaces, not UMAP/t-SNE coordinates. No reference embeddings were changed.
 
@@ -50,7 +50,7 @@ The ensemble improves over each individual wording here, but prompts were not as
 | Pop | 100.0% | 12.5% |
 | Rock | 40.0% | 12.5% |
 
-The reverse-direction table ranks all audio using each genre text vector. Six additional fixed descriptions explore voice, piano, drums/energy, acoustic calm, synthesizers and distorted guitar. Their top-eight results and listening controls are available in Analysis → CLAP → Language correspondence. Instrument, mood and tempo descriptions have no independent labels here; these are qualitative examples, not accuracy measurements. The prompts are English only; this study does not establish multilingual correspondence. MERT has no aligned text encoder and is not evaluated by applying CLAP text vectors to its space.
+The reverse-direction table ranks all audio using each genre text vector. Six additional fixed descriptions explore voice, piano, drums/energy, acoustic calm, synthesizers and distorted guitar. Their top-eight results and listening controls are available in **Analysis → Does text match the audio?**. Instrument, mood and tempo descriptions have no independent labels here; these are qualitative examples, not accuracy measurements. The prompts are English only; this study does not establish multilingual correspondence. MERT has no aligned text encoder and is not evaluated by applying CLAP text vectors to its space.
 
 ## Reproduce and inspect
 
@@ -60,7 +60,7 @@ Analysis implementation lives under `music_genome/analysis/foundation/` (metrics
 
 ## Extended experiments: centering and controlled language
 
-Analysis now groups CLAP and MERT under Foundation models. Each model has Geometry, Neighbours & hubness, Genre prediction, Centering experiment and Vector navigation; Language correspondence exists only for CLAP. Handcrafted ablation follows Foundation models; Representation comparison is last. Charts label both axes, including units/fractions. Duplicate cross-model overlap metrics were consolidated into Representation comparison, and the repeated handcrafted prose summary was removed.
+**Historical interface:** An earlier Analysis layout grouped CLAP and MERT under Foundation models, with Geometry, Neighbours & hubness, Genre prediction, Centering experiment and Vector navigation views, plus CLAP-only Language correspondence. The current question-led tabs and Similarity paths replace that layout; use the navigation directions at the top of this guide.
 
 Centering subtracts the full reference mean and re-normalises vectors, then evaluates the same 512 seeded queries against every reference. This is exploratory in-corpus geometry intervention, not held-out accuracy or a deployed search change.
 

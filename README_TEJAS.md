@@ -52,6 +52,10 @@ The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_met
 
 CLAP leads the common genre-retrieval comparison. The [combined report](docs/report/sound_atlas_report.pdf) defines sample scopes, metrics and limitations.
 
+![Four-song CLAP route from Food to Roy: guided songs fit the intermediate vector targets more closely than seed-42 random songs](docs/images/navigation_findings.png)
+
+The guided route fits the intermediate targets more closely than the seed-42 random route with the same endpoints. That follows from selecting songs by target cosine; it does not establish smoother listening transitions. This is the four-song example in report Figure 3.
+
 ## AI use disclosure
 
 | Tool | How it was used | What was checked or modified |

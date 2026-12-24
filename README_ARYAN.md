@@ -66,6 +66,10 @@ The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_met
 
 Descriptor-group results show that a group’s performance alone differs from its contribution to the full combination. The common representation comparison and group study use different protocols, as labelled. See the [combined report](docs/report/sound_atlas_report.pdf) for methods and limits.
 
+![Common representation comparison and handcrafted groups: timbre is strongest alone, while all six groups achieve 34.3 percent precision at seven](docs/images/genre_findings.png)
+
+The right panel compares each descriptor group alone with all six together (34.3% precision@7). Timbre reaches 32.3% alone, but the separate ablation finds rhythm contributes most to the combination. The left panel uses a different 1,500-song gallery and precision@10; see report Sections 5.1–5.2.
+
 ## Shared application AI assistance
 
 | Tool | How it was used | What was checked or modified |
