@@ -4,7 +4,7 @@ This is **Aryan Grang’s individual contribution guide** for the Option B Sound
 
 - **Student:** Aryan Grang · DATA434/COMP434 Visual AI, Krea University · Mini Project, December 2026
 - **Showcase video (about 3 min):** https://youtu.be/Dbupl_sIT44
-- **Report:** [Visual Data Exploration Report (PDF)](reports/Aryan_Report_Handcrafted.pdf)
+- **Report:** [Approved combined report (PDF)](docs/report/sound_atlas_report.pdf)
 
 ## Individual AI and collaboration disclosure
 
@@ -72,7 +72,7 @@ The [downloadable SQLite bundle](https://drive.google.com/file/d/1ewbFT9HP0wD7SZ
 | Native Python | `.venv/bin/python scripts/fma.py native` → http://127.0.0.1:8000 · [source](app_native.py) |
 | Gradio | `.venv/bin/python scripts/fma.py gradio` → http://127.0.0.1:7860 · [source](app_gradio.py) |
 | Streamlit | `.venv/bin/python scripts/fma.py serve` → http://127.0.0.1:8502 · [source](app_streamlit.py) |
-| Reports | [Aryan’s individual report](reports/Aryan_Report_Handcrafted.pdf) · [Approved combined report](docs/report/sound_atlas_report.pdf) |
+| Approved combined report | [Combined report PDF](docs/report/sound_atlas_report.pdf) |
 | Approximately three-minute showcase | [Aryan’s showcase video](https://www.youtube.com/watch?v=Dbupl_sIT44) |
 
 Use Python 3.12 in the shared virtual environment. All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement. Stop a server with Ctrl+C.
