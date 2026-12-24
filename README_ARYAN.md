@@ -2,6 +2,22 @@
 
 This is **Aryan Grang’s individual contribution guide** for the Option B Sound Atlas project. My lead area is handcrafted descriptors, calibrated distance and fingerprints. The combined report was approved in class; individual guides distinguish each collaborator’s implementation and analysis. [Main submission README](README.md) · [Contribution map](CONTRIBUTIONS.md). Collaborators: Tejas Rao, Vedant Kollare. Shared work included project planning, interface review, experimental interpretation and report discussion; the file tables below identify implementation responsibilities.
 
+- **Student:** Aryan Grang · DATA434/COMP434 Visual AI, Krea University · Mini Project, December 2026
+- **Showcase video (about 3 min):** https://youtu.be/Dbupl_sIT44
+- **Report:** [Visual Data Exploration Report (PDF)](reports/Aryan_Report_Handcrafted.pdf)
+
+## Individual AI and collaboration disclosure
+
+| Tool | How it was used | What was checked or modified |
+| --- | --- | --- |
+| Claude (Anthropic) | Brainstorming the project idea, making a structured plan, and helping create the user interface. | Ran the Streamlit and Gradio apps on the full 7,988-song database and checked every reported number against the app's own analysis output. |
+
+- **Collaborators:** Tejas and Vedant (teammates on Sound Atlas).
+- **Nature of collaboration:** shared dataset preparation, the shared app and grid, and a common evaluation protocol. Tejas built the foundation-model embeddings (CLAP, MERT) and the shared app; Vedant built the spectrogram representations and the stability and meta-analysis studies.
+- **My individual contribution:** the 115-descriptor handcrafted representation (extraction, preprocessing, calibrated weighted distance), its interface controls (fingerprints, matching weights, attribute ranges), the comparison of all fifteen representations, and the descriptor ablation.
+
+## Method
+
 Each recording becomes 115 measured audio descriptors. Six independently weighted groups make retrieval interpretable.
 
 | Group | Measurements | Dimensions |
@@ -56,7 +72,7 @@ The [downloadable SQLite bundle](https://drive.google.com/file/d/1ewbFT9HP0wD7SZ
 | Native Python | `.venv/bin/python scripts/fma.py native` → http://127.0.0.1:8000 · [source](app_native.py) |
 | Gradio | `.venv/bin/python scripts/fma.py gradio` → http://127.0.0.1:7860 · [source](app_gradio.py) |
 | Streamlit | `.venv/bin/python scripts/fma.py serve` → http://127.0.0.1:8502 · [source](app_streamlit.py) |
-| Approved combined report | [Combined report PDF](docs/report/sound_atlas_report.pdf) |
+| Reports | [Aryan’s individual report](reports/Aryan_Report_Handcrafted.pdf) · [Approved combined report](docs/report/sound_atlas_report.pdf) |
 | Approximately three-minute showcase | [Aryan’s showcase video](https://www.youtube.com/watch?v=Dbupl_sIT44) |
 
 Use Python 3.12 in the shared virtual environment. All three applications use the same catalogue, cached features and retrieval logic. Select a song to inspect its metadata and retrieve neighbours. Compare original, random and similarity ordering with raster, Hilbert, zigzag or spiral placement. Stop a server with Ctrl+C.
@@ -72,7 +88,7 @@ The dataset is the official **FMA Small** release (`fma_small.zip` plus `fma_met
 
 Descriptor-group results show that a group’s performance alone differs from its contribution to the full combination. The common representation comparison and group study use different protocols, as labelled. See the [combined report](docs/report/sound_atlas_report.pdf) for methods and limits.
 
-## AI use disclosure
+## Shared application AI assistance
 
 | Tool | How it was used | What was checked or modified |
 | --- | --- | --- |
